@@ -1,0 +1,16 @@
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Node (the repo has no runtime dependencies; this is for tooling only)
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+
+# Contact-form rate-limit counters — runtime state, never committed
+wrightdesign-static/private/ratelimit/*
+!wrightdesign-static/private/ratelimit/.gitkeep

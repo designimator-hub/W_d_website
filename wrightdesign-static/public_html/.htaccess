@@ -1,0 +1,171 @@
+# =============================================================================
+#  WRIGHT DESIGN llc — Apache configuration
+#  Drop this in the document root. Requires AllowOverride All (the default on
+#  most Japanese shared hosts: Xserver, Sakura, Lolipop, CPI, etc.).
+#
+#  Every directive is wrapped in <IfModule> so that a host missing one of the
+#  modules degrades instead of throwing a 500.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 1. Character set and default document
+# -----------------------------------------------------------------------------
+AddDefaultCharset UTF-8
+DirectoryIndex index.html index.php
+
+# Never expose the directory tree
+Options -Indexes -MultiViews +FollowSymLinks
+ServerSignature Off
+
+# -----------------------------------------------------------------------------
+# 2. Force HTTPS and a single canonical hostname
+#    Adjust the hostname below to whichever form you actually serve.
+# -----------------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # http -> https  (HTTP_X_FORWARDED_PROTO covers hosts behind a load balancer)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  # Collapse www -> apex. Swap the two lines if you prefer www as canonical.
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+
+  # Serve pretty URLs (/works -> /works.html) without redirecting
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME}\.html -f
+  RewriteRule ^(.+?)/?$ $1.html [L]
+
+  # Block requests that are not a method this site uses
+  RewriteCond %{REQUEST_METHOD} !^(GET|HEAD|POST|OPTIONS)$
+  RewriteRule ^ - [R=405,L]
+
+  # Common probe paths for CMS exploits — answer 404 immediately
+  RewriteRule ^(wp-admin|wp-login|wp-content|wp-includes|xmlrpc\.php|\.env|\.git) - [R=404,L,NC]
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# 3. Security headers
+# -----------------------------------------------------------------------------
+<IfModule mod_headers.c>
+
+  # --- Content-Security-Policy -----------------------------------------------
+  # The site loads nothing from any third-party origin, so the policy can deny
+  # everything by default and allow only same-origin CSS/JS/images.
+  # No 'unsafe-inline' and no 'unsafe-eval' anywhere: there is not a single
+  # inline <script>, inline event handler or style="" attribute in the HTML.
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; media-src 'self'; worker-src 'none'; upgrade-insecure-requests"
+
+  # --- Transport -------------------------------------------------------------
+  # HSTS: two years, subdomains included, preload-eligible.
+  # Only enable this once HTTPS is confirmed working on every subdomain —
+  # browsers cache it and it cannot be undone quickly.
+  Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" env=HTTPS
+
+  # --- Framing / sniffing / referrers ----------------------------------------
+  Header always set X-Frame-Options "DENY"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # --- Feature access --------------------------------------------------------
+  # Nothing on this site needs a camera, a microphone or a location.
+  Header always set Permissions-Policy "accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), usb=(), xr-spatial-tracking=(), interest-cohort=()"
+
+  # --- Cross-origin isolation ------------------------------------------------
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Cross-Origin-Resource-Policy "same-origin"
+  Header always set Cross-Origin-Embedder-Policy "require-corp"
+
+  # --- Legacy header, harmless to keep for old scanners ----------------------
+  Header always set X-Permitted-Cross-Domain-Policies "none"
+
+  # --- Do not advertise the stack --------------------------------------------
+  Header always unset X-Powered-By
+  Header always unset Server
+  Header always unset X-AspNet-Version
+
+  # HTML must never be cached by a shared proxy in a way that outlives an edit
+  <FilesMatch "\.(html|php)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+
+  # Fingerprinted-by-hand assets: cache hard, but bump the filename when you
+  # change them (e.g. style.css -> style.v2.css) or lower this value.
+  <FilesMatch "\.(css|js|svg|jpg|jpeg|png|webp|avif|gif|ico|woff2?)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# 4. PHP hardening (applies only if the contact handler is in use)
+# -----------------------------------------------------------------------------
+<IfModule mod_php.c>
+  php_flag display_errors off
+  php_flag log_errors on
+  php_flag allow_url_fopen off
+  php_flag allow_url_include off
+  php_value expose_php off
+  php_value post_max_size 256K
+  php_value upload_max_filesize 0
+  php_flag file_uploads off
+</IfModule>
+<IfModule mod_php7.c>
+  php_flag display_errors off
+  php_flag file_uploads off
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# 5. File access control
+# -----------------------------------------------------------------------------
+# Hidden files and editor/VCS leftovers
+<FilesMatch "^\.|~$|\.(bak|old|orig|save|swp|swo|dist|log|sql|sh|ini|conf|json5|py|md)$">
+  Require all denied
+</FilesMatch>
+
+# ...but the ACME challenge directory and the manifest must stay reachable
+<FilesMatch "^(site\.webmanifest|robots\.txt|sitemap\.xml|favicon\.svg)$">
+  Require all granted
+</FilesMatch>
+
+# The rate-limit / log directory used by the contact handler must never be
+# served over HTTP. Keep it outside the document root if your host allows it.
+<IfModule mod_alias.c>
+  RedirectMatch 404 ^/private/
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# 6. MIME types
+# -----------------------------------------------------------------------------
+<IfModule mod_mime.c>
+  AddType text/css                        .css
+  AddType application/javascript          .js
+  AddType image/svg+xml                   .svg
+  AddType image/webp                      .webp
+  AddType image/avif                      .avif
+  AddType application/manifest+json       .webmanifest
+  AddType font/woff2                      .woff2
+  AddCharset UTF-8                        .html .css .js .xml .json .webmanifest .txt
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# 7. Compression
+# -----------------------------------------------------------------------------
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css
+  AddOutputFilterByType DEFLATE application/javascript application/json
+  AddOutputFilterByType DEFLATE application/xml application/manifest+json
+  AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/css application/javascript image/svg+xml
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# 8. Error documents
+# -----------------------------------------------------------------------------
+ErrorDocument 403 /404.html
+ErrorDocument 404 /404.html

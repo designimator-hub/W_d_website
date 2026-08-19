@@ -1,0 +1,15 @@
+{
+  "name": "WRIGHT DESIGN llc",
+  "short_name": "WRIGHT DESIGN",
+  "description": "東京・新宿のクリエイティブディレクション／プロダクションデザインスタジオ",
+  "lang": "ja",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f4f1",
+  "theme_color": "#14141a",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/assets/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

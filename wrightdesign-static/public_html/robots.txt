@@ -1,0 +1,6 @@
+# WRIGHT DESIGN llc
+User-agent: *
+Allow: /
+Disallow: /contact-send.php
+
+Sitemap: https://wrightdesign.co.jp/sitemap.xml
