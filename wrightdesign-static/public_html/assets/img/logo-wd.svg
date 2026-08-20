@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 175 62" role="img" aria-label="WD">
+  <title>WD</title>
+  <!-- The WD monogram: a W whose final stroke runs into the bowl of a wide D.
+       This is a redraw from the live site. Replace this file with the original
+       artwork when you have it - the markup references it by path, so nothing
+       else needs to change. -->
+  <path d="M10 8 L38 54 L62 26 L86 54 L114 8 H144 A23 23 0 0 1 144 54 H86"
+        fill="none" stroke="#ffffff" stroke-width="7"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

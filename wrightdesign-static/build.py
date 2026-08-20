@@ -3,82 +3,43 @@
 """
 Static site generator for WRIGHT DESIGN llc.
 
-Emits plain, dependency-free HTML into public_html/. There is no runtime
-framework: the output is exactly what gets uploaded to the server. This script
-exists only so the Japanese and English trees cannot drift apart.
+Rebuild of the Squarespace site as plain HTML. There is no runtime framework:
+the output in public_html/ is exactly what gets uploaded. This script exists
+only so the Japanese and English trees cannot drift apart.
 
     python3 build.py
-
-Everything it writes is deterministic; re-running it is safe.
 """
 
 from __future__ import annotations
 
 import html
 import pathlib
-import shutil
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT / "public_html"
 
-SITE_ORIGIN = "https://wrightdesign.co.jp"   # <- change if the domain differs
+SITE_ORIGIN = "https://wrightdesign.co.jp"   # <- change to the live domain
 BUILD_YEAR = "2026"
 
-# ---------------------------------------------------------------------------
-# Shared data
-# ---------------------------------------------------------------------------
-
 COMPANY = "WRIGHT DESIGN llc"
-EMAIL_USER = "info"
-EMAIL_HOST = "wrightdesign.co.jp"           # <- change if the address differs
+COMPANY_JA = "合同会社ライト　デザイン"
+EMAIL = "info@wrightdesign.co.jp"
+
+BEHANCE_URL = "https://www.behance.net/"          # <- set the real profile URL
+LINKEDIN_URL = "https://www.linkedin.com/in/james-wrightdesign/"
 
 ADDRESS_JA = "〒160-0023<br>東京都新宿区西新宿 7-21-16<br>菊屋ビル 2F"
-ADDRESS_EN = "Kikuya Bldg. 2F<br>7-21-16 Nishi-Shinjuku<br>Shinjuku-ku, Tokyo 160-0023 Japan"
+ADDRESS_EN = "WRIGHT DESIGN llc<br>Kikuya Bld 2F<br>NishiShinjuku 7-21-16<br>Shinjuku, Tokyo 160-0023"
 
-NAV = {
-    "ja": [
-        ("index.html", "ホーム"),
-        ("works.html", "実績"),
-        ("about.html", "私たちについて"),
-        ("resume.html", "経歴"),
-        ("contact.html", "お問い合わせ"),
-    ],
-    "en": [
-        ("index.html", "Home"),
-        ("works.html", "Works"),
-        ("about.html", "About"),
-        ("resume.html", "CV"),
-        ("contact.html", "Contact"),
-    ],
-}
-
-UI = {
-    "ja": {
-        "skip": "本文へスキップ",
-        "menu": "メニューを開閉する",
-        "brand_sub": "東京｜クリエイティブディレクション",
-        "foot_studio": "スタジオ",
-        "foot_nav": "サイトマップ",
-        "foot_contact": "お問い合わせ",
-        "foot_legal": "法務",
-        "privacy": "プライバシーポリシー",
-        "rights": "All rights reserved.",
-        "back_home": "ホームへ戻る",
-    },
-    "en": {
-        "skip": "Skip to main content",
-        "menu": "Toggle menu",
-        "brand_sub": "Tokyo｜Creative Direction",
-        "foot_studio": "Studio",
-        "foot_nav": "Sitemap",
-        "foot_contact": "Contact",
-        "foot_legal": "Legal",
-        "privacy": "Privacy Policy",
-        "rights": "All rights reserved.",
-        "back_home": "Back to home",
-    },
-}
+# The live site keeps its navigation in Latin capitals in both languages,
+# so the header reads identically whichever language is selected.
+NAV = [
+    ("about.html", "ABOUT"),
+    ("works.html", "WORKS"),
+    ("client-portal.html", "CLIENT PORTAL"),
+    ("contact.html", "CONTACT"),
+]
 
 
 def esc(s: str) -> str:
@@ -86,46 +47,72 @@ def esc(s: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Inline SVG (kept in the markup so no extra request is made for 20-byte icons)
+# ---------------------------------------------------------------------------
+
+ICON_BEHANCE = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 5.5c1.2 0 2.1.3 2.7.8.6.5.9 1.3.9 2.3 0 .6-.1 1-.4 1.4-.2.4-.6.7-1.1 1 .7.2 1.2.5 1.5 1 .3.5.5 1.1.5 1.8 0 .6-.1 1.1-.3 1.5-.2.4-.5.8-.9 1-.4.3-.8.5-1.3.6-.5.1-1 .2-1.6.2H3V5.5h6.4zM9 9.9c.5 0 .9-.1 1.2-.3.3-.2.4-.6.4-1 0-.3 0-.5-.1-.7-.1-.2-.2-.3-.4-.4-.2-.1-.4-.2-.6-.2H5.9v2.6H9zm.2 5.6c.3 0 .5 0 .8-.1.2-.1.4-.2.6-.3.2-.1.3-.3.4-.5.1-.2.1-.5.1-.8 0-.6-.2-1-.5-1.3-.3-.3-.8-.4-1.4-.4H5.9v3.4h3.3zM17.6 15.4c.3.3.8.5 1.5.5.5 0 .9-.1 1.2-.4.3-.2.6-.5.7-.8h1.9c-.3 1-.8 1.7-1.4 2.1-.6.4-1.4.6-2.3.6-.6 0-1.2-.1-1.7-.3-.5-.2-.9-.5-1.3-.9-.3-.4-.6-.8-.8-1.3-.2-.5-.3-1.1-.3-1.7 0-.6.1-1.2.3-1.7.2-.5.5-1 .8-1.3.4-.4.8-.7 1.3-.9.5-.2 1-.3 1.6-.3.7 0 1.3.1 1.8.4.5.3.9.6 1.2 1 .3.4.6.9.7 1.5.1.6.2 1.1.1 1.8h-5.6c0 .7.2 1.3.3 1.7zm2.7-4.4c-.3-.3-.7-.4-1.2-.4-.4 0-.7.1-.9.2-.2.1-.4.3-.6.4-.1.2-.2.4-.3.6 0 .2-.1.4-.1.5h3.5c-.1-.6-.2-1-.4-1.3zM15.5 6.6h4.4v1.1h-4.4z"/></svg>')
+
+ICON_LINKEDIN = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-1 1.83-2.05 3.75-2.05 4 0 4.75 2.6 4.75 6V21h-4v-5.5c0-1.3 0-3-1.85-3s-2.13 1.44-2.13 2.92V21H10z"/></svg>')
+
+ICON_MAIL = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5h19c.55 0 1 .45 1 1v11c0 .55-.45 1-1 1h-19c-.55 0-1-.45-1-1v-11c0-.55.45-1 1-1zm.9 2 8.6 5.6 8.6-5.6H3.4zm17.1 1.6-7.98 5.2a1 1 0 0 1-1.09 0L3.5 9.1v7.4h17V9.1z"/></svg>')
+
+ICON_GLOBE = ('<svg class="lang__globe" viewBox="0 0 24 24" aria-hidden="true">'
+              '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>')
+
+ICON_CHEVRON = ('<svg class="lang__chevron" viewBox="0 0 24 24" aria-hidden="true">'
+                '<path d="M5 9l7 7 7-7" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+ARROW_LEFT = ('<svg viewBox="0 0 24 24" aria-hidden="true">'
+              '<path d="M20 12H4m0 0 6-6m-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+ARROW_RIGHT = ('<svg viewBox="0 0 24 24" aria-hidden="true">'
+               '<path d="M4 12h16m0 0-6-6m6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+
+# ---------------------------------------------------------------------------
 # Layout
 # ---------------------------------------------------------------------------
 
-def head_block(lang, page, title, description, body):
+def document(lang, page, title, description, body, *, in_works=False):
     """Assemble one complete HTML document."""
-    ui = UI[lang]
-    base = "" if lang == "ja" else "../"       # prefix from /en/ back to root
-    self_dir = "" if lang == "ja" else "en/"
-    assets = base + "assets/"
+    ja = lang == "ja"
 
-    # Canonical + hreflang pair
-    canonical = f"{SITE_ORIGIN}/{self_dir}{page}"
-    alt_ja = f"{SITE_ORIGIN}/{page}"
-    alt_en = f"{SITE_ORIGIN}/en/{page}"
-
-    # Language switch links point at the same page in the other tree
-    if lang == "ja":
-        ja_href, en_href = page, f"en/{page}"
+    # Path prefix back to the site root
+    if in_works:
+        base = "../" if ja else "../../"
     else:
-        ja_href, en_href = f"../{page}", page
+        base = "" if ja else "../"
+
+    assets = base + "assets/"
+    home = base + "index.html"
+
+    # Canonical + hreflang
+    seg = ("works/" if in_works else "") + page
+    canonical = f"{SITE_ORIGIN}/{'' if ja else 'en/'}{seg}"
+    alt_ja = f"{SITE_ORIGIN}/{seg}"
+    alt_en = f"{SITE_ORIGIN}/en/{seg}"
+
+    # Language switch: same page in the other tree
+    ja_href = (page if ja else "../" + page) if not in_works else (page if ja else "../../" + seg)
+    en_href = ("en/" + seg if ja else page) if not in_works else ("../en/" + seg if ja else page)
 
     nav_items = "\n".join(
-        '          <li><a class="nav__link" href="{href}"{cur}>{label}</a></li>'.format(
-            href=(href if lang == "ja" else href),
-            cur=' aria-current="page"' if href == page else "",
+        '            <li><a class="nav__link" href="{href}"{cur}>{label}</a></li>'.format(
+            href=base + href,
+            cur=' aria-current="page"' if (href == page and not in_works) else "",
             label=esc(label),
         )
-        for href, label in NAV[lang]
+        for href, label in NAV
     )
 
-    footer_nav = "\n".join(
-        f'            <li><a href="{href}">{esc(label)}</a></li>'
-        for href, label in NAV[lang]
-    )
-
-    address = ADDRESS_JA if lang == "ja" else ADDRESS_EN
-    site_name = COMPANY if lang == "en" else COMPANY
+    address = ADDRESS_JA if ja else ADDRESS_EN
+    address_html = (f'{esc(COMPANY)}<br>{ADDRESS_JA}' if ja else ADDRESS_EN)
+    learn_more = "詳しく見る" if ja else "Learn more"
+    privacy_label = "プライバシーポリシー" if ja else "Privacy Policy"
+    skip = "本文へスキップ" if ja else "Skip to main content"
+    menu = "メニューを開閉する" if ja else "Toggle menu"
 
     return f"""<!DOCTYPE html>
-<html lang="{'ja' if lang == 'ja' else 'en'}" dir="ltr">
+<html lang="{'ja' if ja else 'en'}" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -134,16 +121,14 @@ def head_block(lang, page, title, description, body):
 <meta name="author" content="{esc(COMPANY)}">
 <meta name="robots" content="index, follow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f6f4f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101014" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#1c1c1c">
 <link rel="canonical" href="{canonical}">
 <link rel="alternate" hreflang="ja" href="{alt_ja}">
 <link rel="alternate" hreflang="en" href="{alt_en}">
 <link rel="alternate" hreflang="x-default" href="{alt_ja}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="{esc(site_name)}">
-<meta property="og:locale" content="{'ja_JP' if lang == 'ja' else 'en_US'}">
+<meta property="og:site_name" content="{esc(COMPANY)}">
+<meta property="og:locale" content="{'ja_JP' if ja else 'en_US'}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(description)}">
 <meta property="og:url" content="{canonical}">
@@ -156,30 +141,50 @@ def head_block(lang, page, title, description, body):
 <script src="{assets}js/main.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">{esc(ui['skip'])}</a>
+<a class="skip-link" href="#main">{esc(skip)}</a>
 
 <header class="site-header">
   <div class="shell site-header__inner">
-    <a class="brand" href="{'index.html' if lang == 'ja' else 'index.html'}">
-      <span class="lat">WRIGHT<span class="brand__mark">·</span>DESIGN</span>
-      <span class="brand__sub">{esc(ui['brand_sub'])}</span>
+    <a class="brand" href="{home}">
+      <img class="brand__mark" src="{assets}img/logo-wd.svg" alt="" width="175" height="62">
+      <span class="brand__words">
+        <span class="brand__name">WRIGHT DESIGN</span>
+        <span class="brand__ja">{COMPANY_JA}</span>
+      </span>
+      <span class="visually-hidden">{esc(COMPANY)}</span>
     </a>
 
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="{esc(ui['menu'])}">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="header-right" aria-label="{esc(menu)}">
       <span class="nav-toggle__bar" aria-hidden="true"></span>
       <span class="nav-toggle__bar" aria-hidden="true"></span>
       <span class="nav-toggle__bar" aria-hidden="true"></span>
     </button>
 
-    <nav class="nav" id="site-nav">
-      <ul class="nav__list">
+    <div class="header-right" id="header-right">
+      <nav class="nav" aria-label="{'メインナビゲーション' if ja else 'Main'}">
+        <ul class="nav__list">
 {nav_items}
+        </ul>
+      </nav>
+
+      <ul class="social">
+        <li><a class="social__btn" href="{BEHANCE_URL}" rel="noopener noreferrer" target="_blank" aria-label="Behance">{ICON_BEHANCE}</a></li>
+        <li><a class="social__btn" href="{LINKEDIN_URL}" rel="noopener noreferrer" target="_blank" aria-label="LinkedIn">{ICON_LINKEDIN}</a></li>
+        <li><a class="social__btn" href="mailto:{EMAIL}" aria-label="Email">{ICON_MAIL}</a></li>
       </ul>
-      <div class="lang lat">
-        <a href="{ja_href}" hreflang="ja"{' aria-current="true"' if lang == 'ja' else ''}>JA</a>
-        <a href="{en_href}" hreflang="en"{' aria-current="true"' if lang == 'en' else ''}>EN</a>
+
+      <div class="lang">
+        <button class="lang__btn" type="button" aria-expanded="false" aria-controls="lang-menu">
+          {ICON_GLOBE}
+          <span>{'日本語' if ja else 'English'}</span>
+          {ICON_CHEVRON}
+        </button>
+        <ul class="lang__menu" id="lang-menu" hidden>
+          <li><a href="{ja_href}" hreflang="ja"{' aria-current="true"' if ja else ''}>日本語</a></li>
+          <li><a href="{en_href}" hreflang="en"{' aria-current="true"' if not ja else ''}>English</a></li>
+        </ul>
       </div>
-    </nav>
+    </div>
   </div>
 </header>
 
@@ -189,35 +194,16 @@ def head_block(lang, page, title, description, body):
 
 <footer class="site-footer">
   <div class="shell">
-    <div class="site-footer__grid">
-      <div>
-        <h2 class="site-footer__title">{esc(ui['foot_studio'])}</h2>
-        <p class="lat u-footer-brand">WRIGHT<span class="brand__mark">·</span>DESIGN llc</p>
-        <address>{address}</address>
-      </div>
-      <div>
-        <h2 class="site-footer__title">{esc(ui['foot_nav'])}</h2>
-        <ul class="footer-list">
-{footer_nav}
-        </ul>
-      </div>
-      <div>
-        <h2 class="site-footer__title">{esc(ui['foot_contact'])}</h2>
-        <ul class="footer-list">
-          <li><a class="lat" href="mailto:{EMAIL_USER}@{EMAIL_HOST}">{EMAIL_USER}@{EMAIL_HOST}</a></li>
-          <li><a href="contact.html">{esc('お問い合わせフォーム' if lang == 'ja' else 'Contact form')}</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2 class="site-footer__title">{esc(ui['foot_legal'])}</h2>
-        <ul class="footer-list">
-          <li><a href="privacy.html">{esc(ui['privacy'])}</a></li>
-        </ul>
+    <div class="site-footer__inner">
+      <address>{address_html}</address>
+      <div class="site-footer__cta">
+        <a class="btn" href="{base}about.html"><span class="btn__label">{esc(learn_more)}</span></a>
       </div>
     </div>
-    <div class="site-footer__base">
-      <p class="lat u-m-0">&copy; {BUILD_YEAR} {esc(COMPANY)}. {esc(ui['rights'])}</p>
-      <p class="u-m-0">{esc('東京・新宿' if lang == 'ja' else 'Shinjuku, Tokyo')}</p>
+    <div class="site-footer__legal">
+      <span>&copy; {BUILD_YEAR} {esc(COMPANY)}</span>
+      <a href="{base}privacy.html">{esc(privacy_label)}</a>
+      <a href="mailto:{EMAIL}">{EMAIL}</a>
     </div>
   </div>
 </footer>
@@ -227,911 +213,789 @@ def head_block(lang, page, title, description, body):
 
 
 # ---------------------------------------------------------------------------
-# Works
+# Data
 # ---------------------------------------------------------------------------
-# NOTE: titles are the real, publicly known clients. The one-line descriptions
-# are neutral placeholders — replace them with the project copy from the
-# Squarespace site, and drop the matching photograph into
-# public_html/assets/img/works/<slug>.jpg
+
+# Client logo marquee. Each entry looks for assets/img/logos/<slug>.svg and
+# falls back to the wordmark text until that file exists.
+CLIENTS = [
+    ("anicom", "anicom"),
+    ("adidas", "adidas"),
+    ("nhk", "NHK"),
+    ("rugby-world-cup-2019", "RUGBY WORLD CUP 2019"),
+    ("syn", "syn"),
+    ("bell-system24", "Bell System24"),
+    ("bento-labs", "BENTO LABS"),
+    ("mastercard", "Mastercard"),
+]
+
+# The three feature panels on the home page.
+PANELS = [
+    dict(slug="anicom-digital", href="works/anicom-digital.html",
+         img="anicom-digital",
+         ja_kicker="", en_kicker="",
+         ja_title="", en_title="",
+         ja_sub="", en_sub=""),
+    dict(slug="brighton-miracle", href="works/brighton-miracle.html",
+         img="brighton-miracle",
+         ja_kicker="INSPIRED BY TRUE EVENTS", en_kicker="INSPIRED BY TRUE EVENTS",
+         ja_title="THE BRIGHTON MIRACLE", en_title="THE BRIGHTON MIRACLE",
+         ja_sub="ブライトン ミラクル", en_sub="ブライトン ミラクル"),
+    dict(slug="player-of-the-match", href="works/player-of-the-match.html",
+         img="player-of-the-match",
+         ja_kicker="", en_kicker="",
+         ja_title="PLAYER OF THE MATCH TROPHY", en_title="PLAYER OF THE MATCH TROPHY",
+         ja_sub="FOR EVERY GAME", en_sub="FOR EVERY GAME"),
+]
+
+# Work pages. `full` entries have their copy transcribed from the live site.
 WORKS = [
-    dict(slug="anicom", cat="spatial",
-         ja_cat="ブランディング／空間", en_cat="Branding / Spatial",
-         ja_title="アニコム ホールディングス",
-         en_title="Anicom Holdings",
-         ja_desc="インハウスデザイン部門の立ち上げから、ブランド設計、トーン＆マナー、プロダクトデザインまでを統括。オフィス6拠点とテーマ性のある施設3拠点の設計・施工調整を担当。",
-         en_desc="Founded and led the in-house design department: brand system, tone and manner, and product design. Designed and coordinated construction of six offices and three themed locations."),
-    dict(slug="rugby-world-cup-2019", cat="advertising",
-         ja_cat="広告", en_cat="Advertising",
-         ja_title="ラグビーワールドカップ 2019",
-         en_title="Rugby World Cup 2019",
-         ja_desc="大会に関わる広告クリエイティブおよびプロダクションデザイン。",
-         en_desc="Advertising creative and production design around the tournament."),
-    dict(slug="mastercard", cat="advertising",
-         ja_cat="広告", en_cat="Advertising",
-         ja_title="Mastercard",
-         en_title="Mastercard",
-         ja_desc="キャンペーンに向けたコンセプトデザインおよび制作サポート。",
-         en_desc="Concept design and production support for campaign work."),
-    dict(slug="bento-labs", cat="product",
-         ja_cat="プロダクト", en_cat="Product",
-         ja_title="Bento Labs",
-         en_title="Bento Labs",
-         ja_desc="プロダクト開発におけるデザインとプロトタイピング。",
-         en_desc="Design and prototyping for product development."),
-    dict(slug="syn-world", cat="interactive",
-         ja_cat="インタラクティブ", en_cat="Interactive",
-         ja_title="Syn World",
-         en_title="Syn World",
-         ja_desc="インタラクティブ体験のためのコンセプトおよびビジュアル開発。",
-         en_desc="Concept and visual development for interactive experiences."),
-    dict(slug="miracle-films", cat="film",
-         ja_cat="映画・映像", en_cat="Film",
-         ja_title="Miracle Films",
-         en_title="Miracle Films",
-         ja_desc="コンセプトアート、絵コンテ、タイトル、コンポジットなどの映像制作。",
-         en_desc="Concept art, storyboards, titles and compositing."),
-    dict(slug="eastpool-films", cat="film",
-         ja_cat="映画・映像", en_cat="Film",
-         ja_title="Eastpool Films",
-         en_title="Eastpool Films",
-         ja_desc="インディペンデント映画におけるエフェクトおよびプロダクションデザイン。",
-         en_desc="Effects and production design for independent film."),
-    dict(slug="tokyo-disneyland", cat="themed",
-         ja_cat="テーマエンターテインメント", en_cat="Themed Entertainment",
-         ja_title="東京ディズニーランド",
-         en_title="Tokyo Disneyland",
-         ja_desc="オンステージ・アートプロダクションのアーティストとして2年間従事。",
-         en_desc="Two years as an on-stage art production artist in the park.")
+    dict(slug="adidas-mycelium", img="adidas-mycelium", full=True,
+         ja_title="「Mycelium」プロップ製作 / セットドレッシング",
+         en_title="“Mycelium” Prop fabrication / Set dressing",
+         ja_meta="広告キャンペーン｜adidas — stan smith mylo｜2020",
+         en_meta="Ad campaign | adidas — stan smith mylo | 2020"),
+    dict(slug="brighton-miracle", img="brighton-miracle", full=True,
+         ja_title="プロダクション / SFX コンサルティング / キャスティング",
+         en_title="Production / SFX Consultation / Casting",
+         ja_meta="インディペンデント映画｜The Brighton Miracle｜2019",
+         en_meta="Independent Film | The Brighton Miracle | 2019"),
+    dict(slug="mastercard-cm", img="mastercard-cm", full=False,
+         ja_title="Master Card CM",
+         en_title="Master Card CM",
+         ja_meta="広告キャンペーン｜Mastercard",
+         en_meta="Ad campaign | Mastercard"),
+    dict(slug="lost-lands", img="lost-lands", full=False,
+         ja_title="Lost Lands Theme Park",
+         en_title="Lost Lands Theme Park",
+         ja_meta="テーマエンターテインメント",
+         en_meta="Themed Entertainment"),
+    dict(slug="player-of-the-match", img="player-of-the-match", full=False,
+         ja_title="Player of the Match Trophy",
+         en_title="Player of the Match Trophy",
+         ja_meta="プロダクトデザイン / 製作",
+         en_meta="Product design / Fabrication"),
+    dict(slug="anicom-digital", img="anicom-digital", full=False,
+         ja_title="アニコム — デジタル / ブランディング",
+         en_title="Anicom — Digital / Branding",
+         ja_meta="ブランディング｜アニコム ホールディングス",
+         en_meta="Branding | Anicom Holdings"),
 ]
 
-FILTERS = [
-    ("all", "すべて", "All"),
-    ("advertising", "広告", "Advertising"),
-    ("film", "映画・映像", "Film"),
-    ("themed", "テーマエンターテインメント", "Themed"),
-    ("spatial", "空間", "Spatial"),
-    ("product", "プロダクト", "Product"),
-    ("interactive", "インタラクティブ", "Interactive"),
-]
+WORK_INDEX = {w["slug"]: i for i, w in enumerate(WORKS)}
+
+# Client portal accordion — the entries shown on the live site.
+PORTAL = ["Anicom", "A&E", "ACROSPERA", "Brekoi", "DMBZ",
+          "GetUp&Design", "SOS in Bel Air", "GCCT", "Covenant"]
 
 
-def work_cards(lang, limit=None, base=""):
-    items = WORKS if limit is None else WORKS[:limit]
-    out = []
-    for w in items:
-        cat = w["ja_cat"] if lang == "ja" else w["en_cat"]
-        title = w["ja_title"] if lang == "ja" else w["en_title"]
-        desc = w["ja_desc"] if lang == "ja" else w["en_desc"]
-        out.append(f"""        <article class="work-card reveal" data-cat="{w['cat']}">
-          <figure class="media" data-label="{esc(title)}">
-            <img src="{base}assets/img/works/{w['slug']}.jpg" alt="{esc(title)}" loading="lazy" decoding="async" width="1200" height="864">
-          </figure>
-          <div class="work-card__body">
-            <p class="work-card__cat">{esc(cat)}</p>
-            <h3 class="work-card__title">{esc(title)}</h3>
-            <p class="work-card__desc">{esc(desc)}</p>
-          </div>
-        </article>""")
-    return "\n".join(out)
-
-
-SERVICES = [
-    ("01", "クリエイティブディレクション", "Creative Direction",
-     "プロジェクトの核となる考え方を定義し、アウトプット全体のトーン＆マナーを設計します。スタイルガイドとデザインボードによって、チーム全体の視覚表現に一貫性を与えます。",
-     "Define the idea at the centre of a project and set the tone and manner for everything that comes out of it, held together by style guides and design boards."),
-    ("02", "プロダクションデザイン", "Production Design",
-     "撮影・展示・空間体験のための美術設計。図面、素材選定、現場での監修までを一貫して担当します。",
-     "Art direction and set design for shoots, exhibitions and spatial experiences — drawings, materials, and supervision on site."),
-    ("03", "プロトタイピング", "Prototyping",
-     "アイデアを早い段階で実物にして検証します。見た目だけでなく、動作や構造まで含めて確かめます。",
-     "Get ideas into physical form early and test them — not just how they look, but how they move and hold together."),
-    ("04", "ファブリケーション（造形・製作）", "Fabrication",
-     "3Dプリント、切削、造形、塗装。デジタル製造と手仕事の両方を用いて実物を仕上げます。",
-     "3D printing, machining, sculpting and finishing — digital manufacturing and hand skills used side by side."),
-    ("05", "CGI・ビジュアル開発", "CGI & Visual Development",
-     "コンセプトアート、絵コンテ、コンポジット、CG。企画を伝えるためのイメージと映像を制作します。",
-     "Concept art, storyboards, compositing and CG — the images that let a project be understood before it exists."),
-    ("06", "実写・特殊効果サポート", "Practical & Special Effects",
-     "カメラ内特殊効果（in-camera SFX）やアニマトロニクスなど、撮影現場で成立する仕掛けを設計・製作します。",
-     "In-camera special effects and animatronics: rigs designed and built to work on the day, on set."),
-]
-
-CLIENTS = ["Anicom Holdings", "Mastercard", "Rugby World Cup 2019", "Bento Labs",
-           "Syn World", "Miracle Films", "Eastpool Films", "Tokyo Disneyland"]
+def media(path, label, cls="", ratio_cls="", alt=None, base="", eager=False):
+    """A figure whose CSS placeholder erases itself once the file exists."""
+    loading = "" if eager else ' loading="lazy"'
+    classes = " ".join(x for x in ["media", cls, ratio_cls] if x)
+    return (f'<figure class="{classes}" data-label="{esc(label)}">'
+            f'<img src="{base}assets/img/{path}" alt="{esc(alt if alt is not None else label)}"'
+            f'{loading} decoding="async" width="1600" height="900"></figure>')
 
 
 # ---------------------------------------------------------------------------
-# Page bodies
+# Home
 # ---------------------------------------------------------------------------
 
-def cta_block(lang):
-    if lang == "ja":
-        return """
-<section class="cta">
-  <div class="shell split u-items-center">
-    <div>
-      <p class="eyebrow">CONTACT</p>
-      <h2 class="h2">企画の段階から、<br>ご相談ください。</h2>
-    </div>
-    <div>
-      <p class="lead">つくり方が決まる前の、まだ形になっていない段階からお声がけいただくのがいちばん効果的です。スケジュール、前提条件、ご予算に合わせて、実現可能な進め方をご提案します。</p>
-      <p class="u-mt-md"><a class="btn" href="contact.html">お問い合わせ <span class="btn__arrow" aria-hidden="true">→</span></a></p>
-    </div>
-  </div>
-</section>"""
-    return """
-<section class="cta">
-  <div class="shell split u-items-center">
-    <div>
-      <p class="eyebrow">CONTACT</p>
-      <h2 class="h2">Bring us in<br>while it is still an idea.</h2>
-    </div>
-    <div>
-      <p class="lead">The most useful time to talk is before the method is fixed. Tell us the schedule, the constraints and the budget, and we will come back with a way to actually make it.</p>
-      <p class="u-mt-md"><a class="btn" href="contact.html">Get in touch <span class="btn__arrow" aria-hidden="true">&rarr;</span></a></p>
-    </div>
-  </div>
-</section>"""
+def logo_items(base):
+    """One pass of the marquee. Rendered twice so the loop is seamless.
+
+    Each item carries the wordmark as text and an <img> on top; main.js hides
+    the text only once a real logo file has actually decoded.
+    """
+    rows = []
+    for slug, name in CLIENTS:
+        rows.append(
+            f'        <li class="logos__item" data-logo>'
+            f'<img src="{base}assets/img/logos/{slug}.svg" alt="{esc(name)}"'
+            f' loading="lazy" decoding="async">'
+            f'<span class="logos__text">{esc(name)}</span></li>')
+    return "\n".join(rows)
 
 
 def home_body(lang, base=""):
-    if lang == "ja":
-        services = "\n".join(
-            f"""      <article class="card reveal">
-        <p class="card__num lat">{n}</p>
-        <h3 class="card__title">{esc(ja)}</h3>
-        <p class="card__text">{esc(dja)}</p>
-      </article>""" for n, ja, en, dja, den in SERVICES)
-        clients = "\n".join(f'      <li class="lat">{esc(c)}</li>' for c in CLIENTS)
-        return f"""
-<section class="hero">
-  <div class="shell hero__inner">
-    <p class="eyebrow">Tokyo — Creative Direction &amp; Production Design</p>
-    <h1 class="display hero__title">つくることを前提に、<br><span class="accent">デザインする。</span></h1>
-    <p class="lead hero__lead">{esc(COMPANY)} は、東京・新宿を拠点とするクリエイティブスタジオです。コンセプト設計、デザイン、エンジニアリング、そして実際に手を動かす造形までを、ひとつの制作プロセスとしてつなぎます。</p>
-    <p class="hero__actions">
-      <a class="btn" href="works.html">実績を見る <span class="btn__arrow" aria-hidden="true">→</span></a>
-      <a class="btn btn--ghost" href="contact.html">お問い合わせ</a>
-    </p>
-    <ul class="hero__meta">
-      <li>拠点：東京・新宿</li>
-      <li>広告・映画・空間・プロダクト</li>
-      <li>日本語 / English</li>
-    </ul>
-  </div>
-</section>
-
-<section class="section">
-  <div class="shell split">
-    <div class="reveal">
-      <p class="eyebrow">Approach</p>
-      <h2 class="h2">「どうつくるか」を、<br>いちばん最初に考える。</h2>
-    </div>
-    <div class="reveal">
-      <p class="lead">広告、映画、テーマエンターテインメント、インタラクティブ体験、プロダクト開発。領域は異なっても、私たちの進め方は一貫しています。企画の初期段階から実制作の条件を織り込むことで、絵に描いただけで終わらない設計になります。</p>
-      <p class="lead">撮影、展示、空間体験、そして実写の特殊効果まで。品質と実行可能性の両方を、同じテーブルの上で扱います。</p>
-    </div>
-  </div>
-</section>
-
-<section class="section section--tint">
-  <div class="shell">
-    <div class="section-head reveal">
-      <p class="eyebrow">Services</p>
-      <h2 class="h1 section-head__title">提供するもの</h2>
-      <p class="lead">コンセプトから実物まで、必要な範囲でご一緒します。</p>
-    </div>
-    <div class="cards">
-{services}
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="shell">
-    <div class="section-head reveal">
-      <p class="eyebrow">Selected Works</p>
-      <h2 class="h1 section-head__title">実績</h2>
-    </div>
-    <div class="works-grid works-grid--featured">
-{work_cards(lang, limit=4, base=base)}
-    </div>
-    <p class="u-mt-xl"><a class="link" href="works.html">すべての実績を見る <span aria-hidden="true">→</span></a></p>
-  </div>
-</section>
-
-<section class="section section--tint">
-  <div class="shell">
-    <div class="section-head reveal">
-      <p class="eyebrow">Clients</p>
-      <h2 class="h2 section-head__title">これまでのクライアント</h2>
-    </div>
-    <ul class="clients reveal">
-{clients}
-    </ul>
-  </div>
-</section>
-{cta_block(lang)}"""
-
-    services = "\n".join(
-        f"""      <article class="card reveal">
-        <p class="card__num lat">{n}</p>
-        <h3 class="card__title">{esc(en)}</h3>
-        <p class="card__text">{esc(den)}</p>
-      </article>""" for n, ja, en, dja, den in SERVICES)
-    clients = "\n".join(f'      <li class="lat">{esc(c)}</li>' for c in CLIENTS)
-    return f"""
-<section class="hero">
-  <div class="shell hero__inner">
-    <p class="eyebrow">Tokyo — Creative Direction &amp; Production Design</p>
-    <h1 class="display hero__title">Designed with<br><span class="accent">making in mind.</span></h1>
-    <p class="lead hero__lead">{esc(COMPANY)} is a creative studio in Shinjuku, Tokyo, connecting concept, design, engineering and hands-on fabrication in one production-minded process.</p>
-    <p class="hero__actions">
-      <a class="btn" href="works.html">See the work <span class="btn__arrow" aria-hidden="true">&rarr;</span></a>
-      <a class="btn btn--ghost" href="contact.html">Get in touch</a>
-    </p>
-    <ul class="hero__meta">
-      <li>Based in Shinjuku, Tokyo</li>
-      <li>Advertising / Film / Spatial / Product</li>
-      <li>English &amp; Japanese</li>
-    </ul>
-  </div>
-</section>
-
-<section class="section">
-  <div class="shell split">
-    <div class="reveal">
-      <p class="eyebrow">Approach</p>
-      <h2 class="h2">How it gets built<br>is the first question.</h2>
-    </div>
-    <div class="reveal">
-      <p class="lead">Advertising, film, themed entertainment, interactive experiences, product development — the fields differ, the method does not. Bringing the realities of production into the earliest stage of a project is what keeps a design from stopping at the drawing.</p>
-      <p class="lead">Across shoots, exhibitions, spatial experiences and practical effects, quality and executability sit on the same table.</p>
-    </div>
-  </div>
-</section>
-
-<section class="section section--tint">
-  <div class="shell">
-    <div class="section-head reveal">
-      <p class="eyebrow">Services</p>
-      <h2 class="h1 section-head__title">What we do</h2>
-      <p class="lead">From concept through to the finished object — at whatever depth a project needs.</p>
-    </div>
-    <div class="cards">
-{services}
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="shell">
-    <div class="section-head reveal">
-      <p class="eyebrow">Selected Works</p>
-      <h2 class="h1 section-head__title">Works</h2>
-    </div>
-    <div class="works-grid works-grid--featured">
-{work_cards(lang, limit=4, base=base)}
-    </div>
-    <p class="u-mt-xl"><a class="link" href="works.html">View all work <span aria-hidden="true">&rarr;</span></a></p>
-  </div>
-</section>
-
-<section class="section section--tint">
-  <div class="shell">
-    <div class="section-head reveal">
-      <p class="eyebrow">Clients</p>
-      <h2 class="h2 section-head__title">Selected clients</h2>
-    </div>
-    <ul class="clients reveal">
-{clients}
-    </ul>
-  </div>
-</section>
-{cta_block(lang)}"""
-
-
-def works_body(lang, base=""):
-    chips = "\n".join(
-        f'      <button class="filter" type="button" data-filter="{key}" aria-pressed="{"true" if key == "all" else "false"}">{esc(ja if lang == "ja" else en)}</button>'
-        for key, ja, en in FILTERS)
-
-    if lang == "ja":
-        head = """
-<section class="page-head">
-  <div class="shell">
-    <p class="eyebrow">Works</p>
-    <h1 class="h1 page-head__title">実績</h1>
-    <p class="lead">広告、映画、テーマエンターテインメント、空間デザイン、プロダクト開発、プロトタイプ製作。分野をまたいで手がけてきた仕事の一部をご紹介します。</p>
-  </div>
-</section>"""
-    else:
-        head = """
-<section class="page-head">
-  <div class="shell">
-    <p class="eyebrow">Works</p>
-    <h1 class="h1 page-head__title">Selected work</h1>
-    <p class="lead">Film, advertising, theme parks, spatial design, product development and prototype fabrication — a selection of projects across the fields we work in.</p>
-  </div>
-</section>"""
-
-    return f"""{head}
-
-<section class="section">
-  <div class="shell">
-    <!-- The filter bar stays hidden until JS confirms it can drive it, so the
-         full list is always present for search engines and no-JS visitors. -->
-    <div class="filters" hidden>
-{chips}
-    </div>
-    <p class="visually-hidden" id="filter-status" role="status" aria-live="polite"></p>
-
-    <!-- TODO: replace the one-line descriptions with the real project copy,
-         and add photography at assets/img/works/<slug>.jpg -->
-    <div class="works-grid works-grid--featured" data-filterable>
-{work_cards(lang, base=base)}
-    </div>
-  </div>
-</section>
-{cta_block(lang)}"""
-
-
-def about_body(lang, base=""):
-    if lang == "ja":
-        return f"""
-<section class="page-head">
-  <div class="shell">
-    <p class="eyebrow">About</p>
-    <h1 class="h1 page-head__title">私たちについて</h1>
-    <p class="lead">{esc(COMPANY)} は、東京・新宿にあるデザインコンサルティング／プロダクションスタジオです。考えることと、つくることを分けません。</p>
-  </div>
-</section>
-
-<section class="section">
-  <div class="shell split">
-    <figure class="media reveal u-portrait" data-label="Portrait">
-      <img src="{base}assets/img/about/portrait.jpg" alt="ジェームス・ライト" loading="lazy" decoding="async" width="900" height="1080">
-    </figure>
-    <div class="reveal">
-      <p class="eyebrow">Founder &amp; Creative Director</p>
-      <h2 class="h1 u-mb-md">ジェームス・ライト<br><span class="lat muted u-name-latin">JAMES WRIGHT</span></h2>
-      <p class="lead">ディズニーパークス、東京ディズニーランドでのオンステージ・アートプロダクション、映画、空間デザイン、造形・製作、そして先端製造まで。異なる現場を横断してきた経験が、そのまま制作の引き出しになっています。</p>
-      <p class="lead">1992年、ノースカロライナ大学チャペルヒル校の Radio, Television and Motion Picture Institute に参加。1996年にノースカロライナ大学グリーンズボロ校を卒業し、英語学およびコミュニケーション学の学士号を取得しました。</p>
-      <p class="lead">2000年に東京ディズニーランドへ異動し、オンステージのアーティストとして2年間従事。2004年に結婚し、以降は東京を拠点に活動しています。</p>
-      <p class="lead">2021年には MIT xPRO の「Additive Manufacturing for Innovative Design and Production（3Dプリンティング）」修了証を取得。ディズニー・イマジニアの Luc Steadman 氏のもとでテーマパークデザインを、ピクサーのアートディレクター Anthony Christov 氏のもとでビジュアルデベロップメントとアートディレクションを学びました。Stan Winston Character Arts では、クリーチャーデザイン、造形・製作、プロダクションデザイン、アニマトロニクスデザイン、カメラ内特殊効果を修めています。</p>
-      <p class="lead">アニコム ホールディングスでは、コンサルタントとして関わった後、2009年から専任としてインハウスデザイン部門を立ち上げました。現在もブランディング、ソフトウェア開発、プロダクトデザインの3チームをメンタリングしています。ディズニーのアニメーター Derek Thompson 氏とポッドキャスト「Random Fandom」の共同ホストも務めています。</p>
-    </div>
-  </div>
-</section>
-
-<section class="section section--tint">
-  <div class="shell">
-    <div class="section-head reveal">
-      <p class="eyebrow">Studio</p>
-      <h2 class="h1 section-head__title">スタジオ概要</h2>
-    </div>
-    <dl class="facts reveal">
-      <div class="facts__row"><dt class="facts__key">名称</dt><dd class="facts__val lat">{esc(COMPANY)}</dd></div>
-      <div class="facts__row"><dt class="facts__key">所在地</dt><dd class="facts__val">{ADDRESS_JA.replace('<br>', ' ')}</dd></div>
-      <div class="facts__row"><dt class="facts__key">代表</dt><dd class="facts__val">ジェームス・ライト（Creative Director / Production Designer）</dd></div>
-      <div class="facts__row"><dt class="facts__key">事業内容</dt><dd class="facts__val">クリエイティブディレクション、プロダクションデザイン、プロトタイピング、ファブリケーション、CGI、実写・特殊効果サポート</dd></div>
-      <div class="facts__row"><dt class="facts__key">対応領域</dt><dd class="facts__val">広告／映画・映像／テーマエンターテインメント／インタラクティブ体験／プロダクト開発／空間デザイン</dd></div>
-      <div class="facts__row"><dt class="facts__key">対応言語</dt><dd class="facts__val">日本語・英語</dd></div>
-    </dl>
-  </div>
-</section>
-{cta_block(lang)}"""
-
-    return f"""
-<section class="page-head">
-  <div class="shell">
-    <p class="eyebrow">About</p>
-    <h1 class="h1 page-head__title">About the studio</h1>
-    <p class="lead">{esc(COMPANY)} is a design consulting and production studio in Shinjuku, Tokyo. Thinking and making are not separate jobs here.</p>
-  </div>
-</section>
-
-<section class="section">
-  <div class="shell split">
-    <figure class="media reveal u-portrait" data-label="Portrait">
-      <img src="{base}assets/img/about/portrait.jpg" alt="James Wright" loading="lazy" decoding="async" width="900" height="1080">
-    </figure>
-    <div class="reveal">
-      <p class="eyebrow">Founder &amp; Creative Director</p>
-      <h2 class="h1 lat u-mb-md">James Wright</h2>
-      <p class="lead">Experience from Disney Parks, on-stage art production at Tokyo Disneyland, film, spatial design, fabrication and advanced manufacturing — different rooms, one accumulated toolkit.</p>
-      <p class="lead">In 1992 he attended UNC Chapel Hill's Radio, Television and Motion Picture Institute, and in 1996 graduated from the University of North Carolina at Greensboro with a BA in English and Communication.</p>
-      <p class="lead">He transferred to Tokyo Disneyland in 2000 and worked as an on-stage artist for two years. He married in 2004 and has been based in Tokyo since.</p>
-      <p class="lead">In 2021 he received a certificate from MIT xPRO in Additive Manufacturing for Innovative Design and Production (3D printing). He studied theme-park design under Disney Imagineer Luc Steadman, and visual development and art direction under Pixar art director Anthony Christov. At Stan Winston Character Arts he studied creature design, fabrication, production design, animatronic design and in-camera special effects.</p>
-      <p class="lead">At Anicom Holdings he began as a consultant before joining exclusively in 2009 to build the in-house design department, and still mentors three teams across branding, software development and product design. He also co-hosts the podcast <em>Random Fandom</em> with Disney animator Derek Thompson.</p>
-    </div>
-  </div>
-</section>
-
-<section class="section section--tint">
-  <div class="shell">
-    <div class="section-head reveal">
-      <p class="eyebrow">Studio</p>
-      <h2 class="h1 section-head__title">Details</h2>
-    </div>
-    <dl class="facts reveal">
-      <div class="facts__row"><dt class="facts__key">Name</dt><dd class="facts__val lat">{esc(COMPANY)}</dd></div>
-      <div class="facts__row"><dt class="facts__key">Address</dt><dd class="facts__val">{ADDRESS_EN.replace('<br>', ', ')}</dd></div>
-      <div class="facts__row"><dt class="facts__key">Principal</dt><dd class="facts__val">James Wright — Creative Director / Production Designer</dd></div>
-      <div class="facts__row"><dt class="facts__key">Services</dt><dd class="facts__val">Creative direction, production design, prototyping, fabrication, CGI, practical and special effects support</dd></div>
-      <div class="facts__row"><dt class="facts__key">Fields</dt><dd class="facts__val">Advertising / Film / Themed entertainment / Interactive / Product development / Spatial design</dd></div>
-      <div class="facts__row"><dt class="facts__key">Languages</dt><dd class="facts__val">English and Japanese</dd></div>
-    </dl>
-  </div>
-</section>
-{cta_block(lang)}"""
-
-
-CV_ROLES = [
-    dict(year="2009 —",
-         ja_title="デザイン責任者（ブランディング／トーン＆マナー／プロダクトデザイン）",
-         en_title="Head of Design — Branding, Tone & Manner, Product Design",
-         ja_org="アニコム ホールディングス", en_org="Anicom Holdings",
-         ja_body="コンサルタントとして関わった後、2009年に専任として参画し、インハウスデザイン部門を立ち上げ。小規模な相互会社から現在の規模へと成長する過程を支えました（年平均成長率11％、2022年の経常収益 53,022 百万円）。現在はブランディング、ソフトウェア開発、プロダクトデザインの3チーム（デザイナー、コピーライター、メディアプロデューサー、プロジェクトマネージャー）をメンタリングしています。クリエイティブ戦略を統括し、スタイルガイドとデザインボードによって全社の視覚表現を方向づけるほか、オフィス6拠点・テーマ性のある施設3拠点の設計と施工調整、各種イベント／ショーの制作も担当しました。",
-         en_body="Joined as a consultant, then exclusively from 2009 to create the in-house design department, helping take the company from a small mutual to its current standing (average yearly growth 11%; 2022 recurring revenue ¥53,022mn). Mentors three teams — branding, software development and product design — spanning designers, copywriters, media producers and project managers. Leads creative strategy, producing the style guides and design boards that drive company-wide visual output, and designed and coordinated construction of six offices and three themed locations, plus multiple events and shows."),
-    dict(year="2000 — 2002",
-         ja_title="オンステージ・アーティスト",
-         en_title="On-stage Artist",
-         ja_org="東京ディズニーランド", en_org="Tokyo Disneyland",
-         ja_body="ウォルト・ディズニー・ワールドでの勤務を経て2000年に東京へ異動。パークのオンステージ・アートプロダクションに2年間従事しました。",
-         en_body="Transferred to Tokyo in 2000 after working as an artist in the Walt Disney World parks, spending two years in on-stage art production."),
-    dict(year="Ongoing",
-         ja_title="クリエイティブディレクター／プロダクションデザイナー",
-         en_title="Creative Director / Production Designer",
-         ja_org="WRIGHT DESIGN llc", en_org="WRIGHT DESIGN llc",
-         ja_body="独立系映画のエフェクト、タイトル、コマーシャルのモーショングラフィックス、コンセプトアート、絵コンテ、コンポジットなど。CM とインディペンデント映画の双方で制作を手がけています。",
-         en_body="Effects and titles for independent film, motion graphics for commercials, concept art, storyboards and compositing across both TV commercial and indie film production."),
-]
-
-CV_EDU = [
-    ("2021", "MIT xPRO — Additive Manufacturing for Innovative Design and Production（3Dプリンティング）修了証",
-     "MIT xPRO — Certificate, Additive Manufacturing for Innovative Design and Production (3D printing)"),
-    ("1996", "ノースカロライナ大学グリーンズボロ校 — 文学士（英語学・コミュニケーション学）",
-     "University of North Carolina at Greensboro — BA, English and Communication"),
-    ("1992", "ノースカロライナ大学チャペルヒル校 — Radio, Television and Motion Picture Institute",
-     "UNC Chapel Hill — Radio, Television and Motion Picture Institute"),
-]
-
-CV_CERTS = [
-    ("テーマエンターテインメントデザイン — ディズニー・イマジニア Luc Steadman 氏に師事",
-     "Themed Entertainment Design — under Disney Imagineer Luc Steadman"),
-    ("ビジュアルデベロップメント／アートディレクション — ピクサー アートディレクター Anthony Christov 氏に師事",
-     "Visual Development & Art Direction — under Pixar art director Anthony Christov"),
-    ("クリーチャーデザイン／造形・製作 — Stan Winston Character Arts",
-     "Creature Design & Fabrication — Stan Winston Character Arts"),
-    ("プロダクションデザイン／アニマトロニクスデザイン — Stan Winston Character Arts",
-     "Production Design & Animatronic Design — Stan Winston Character Arts"),
-    ("カメラ内特殊効果（in-camera SFX）", "In-camera Special Effects"),
-    ("アディティブ・マニュファクチャリング（3Dプリンティング）", "Additive Manufacturing (3D printing)"),
-]
-
-
-def resume_body(lang, base=""):
     ja = lang == "ja"
 
-    roles = "\n".join(f"""      <li class="timeline__item reveal">
-        <p class="timeline__year">{esc(r['year'])}</p>
-        <h3 class="timeline__title">{esc(r['ja_title'] if ja else r['en_title'])}</h3>
-        <p class="timeline__org">{esc(r['ja_org'] if ja else r['en_org'])}</p>
-        <p class="timeline__body">{esc(r['ja_body'] if ja else r['en_body'])}</p>
-      </li>""" for r in CV_ROLES)
+    hero_lines = (["クリエイティブディレクション", "プロダクションデザイン",
+                   "AM / プロトタイピング", "＆ ファブリケーション"] if ja else
+                  ["CREATIVE DIRECTION", "PRODUCTION DESIGN",
+                   "AM / PROTOTYPING", "&amp; FABRICATION"])
+    hero_html = "<br>".join(hero_lines)
 
-    edu = "\n".join(f"""      <li class="timeline__item reveal">
-        <p class="timeline__year">{esc(y)}</p>
-        <p class="timeline__body">{esc(j if ja else e)}</p>
-      </li>""" for y, j, e in CV_EDU)
+    panels = []
+    for p in PANELS:
+        kicker = p["ja_kicker"] if ja else p["en_kicker"]
+        title = p["ja_title"] if ja else p["en_title"]
+        sub = p["ja_sub"] if ja else p["en_sub"]
+        parts = []
+        if kicker:
+            parts.append(f'<p class="panel__kicker">{esc(kicker)}</p>')
+        if title:
+            parts.append(f'<p class="panel__title">{esc(title)}</p>')
+        if sub:
+            parts.append(f'<p class="panel__sub">{esc(sub)}</p>')
+        copy = ('<div class="panel__copy">' + "".join(parts) + "</div>") if parts else ""
+        fig = media("works/" + p["img"] + ".jpg", "", base=base, alt="")
+        panels.append(f'      <a class="panel" href="{base}{p["href"]}">{fig}{copy}</a>')
 
-    certs = "\n".join(f"      <li>{esc(j if ja else e)}</li>" for j, e in CV_CERTS)
+    download = "ダウンロード" if ja else "Download"
+    roles = ("roles｜クリエイティブディレクター / デザイナー" if ja
+             else "roles | creative director designer")
+    clients_label = "クライアント" if ja else "Clients"
+    featured_label = "注目の実績" if ja else "Featured work"
+    prev_label = "前へ" if ja else "Previous"
+    next_label = "次へ" if ja else "Next"
 
-    if ja:
-        return f"""
-<section class="page-head">
-  <div class="shell shell--narrow">
-    <p class="eyebrow">Curriculum Vitae</p>
-    <h1 class="h1 page-head__title">経歴</h1>
-    <p class="lead">ジェームス・ライト — クリエイティブディレクター／プロダクションデザイナー（東京）</p>
-    <p class="u-mt-md"><a class="btn btn--ghost" href="contact.html">お問い合わせ</a></p>
-  </div>
-</section>
-
-<section class="section">
-  <div class="shell shell--narrow">
-    <div class="stats reveal u-mb-xl">
-      <div><p class="stat__num lat">11%</p><p class="stat__label">在籍企業の年平均成長率</p></div>
-      <div><p class="stat__num lat">6 + 3</p><p class="stat__label">設計したオフィス拠点とテーマ施設</p></div>
-      <div><p class="stat__num lat">3</p><p class="stat__label">メンタリングしているチーム</p></div>
-    </div>
-
-    <div class="section-head reveal">
-      <p class="eyebrow">Experience</p>
-      <h2 class="h2 section-head__title">職務経歴</h2>
-    </div>
-    <ol class="timeline">
-{roles}
-    </ol>
-  </div>
-</section>
-
-<section class="section section--tint">
-  <div class="shell shell--narrow">
-    <div class="section-head reveal">
-      <p class="eyebrow">Education</p>
-      <h2 class="h2 section-head__title">学歴</h2>
-    </div>
-    <ol class="timeline">
-{edu}
-    </ol>
-  </div>
-</section>
-
-<section class="section">
-  <div class="shell shell--narrow">
-    <div class="section-head reveal">
-      <p class="eyebrow">Certificates</p>
-      <h2 class="h2 section-head__title">修了証・専門トレーニング</h2>
-    </div>
-    <ul class="bullets reveal">
-{certs}
-    </ul>
-  </div>
-</section>
-
-<section class="section section--tint">
-  <div class="shell shell--narrow">
-    <div class="section-head reveal">
-      <p class="eyebrow">Clients</p>
-      <h2 class="h2 section-head__title">主なクライアント</h2>
-    </div>
-    <ul class="bullets reveal">
-      <li>アニコム ホールディングス（インハウスデザイン部門の立ち上げ・統括）</li>
-      <li>Bento Labs</li>
-      <li>Syn World</li>
-      <li>Miracle Films</li>
-      <li>Eastpool Films</li>
-      <li>ラグビーワールドカップ 2019</li>
-      <li>Mastercard</li>
-    </ul>
-  </div>
-</section>
-{cta_block(lang)}"""
+    hero_fig = media("hero.jpg", "Hero illustration",
+                     cls="hero__media media--light", base=base, eager=True, alt="")
+    collage_fig = media("works-collage.jpg", "Works",
+                        cls="works-band__media media--light", base=base, alt="")
+    panels_html = "\n".join(panels)
 
     return f"""
-<section class="page-head">
-  <div class="shell shell--narrow">
-    <p class="eyebrow">Curriculum Vitae</p>
-    <h1 class="h1 page-head__title">CV</h1>
-    <p class="lead">James Wright — Creative Director / Production Designer, Tokyo</p>
-    <p class="u-mt-md"><a class="btn btn--ghost" href="contact.html">Get in touch</a></p>
+<section class="hero">
+  {hero_fig}
+  <div class="hero__copy">
+    <h1 class="hero__title">{hero_html}</h1>
+  </div>
+</section>
+
+<section class="logos" aria-label="{esc(clients_label)}">
+  <ul class="logos__track">
+{logo_items(base)}
+{logo_items(base)}
+  </ul>
+</section>
+
+<section class="panels" aria-label="{esc(featured_label)}">
+  <button class="panels__arrow panels__arrow--prev" type="button" aria-label="{esc(prev_label)}">{ARROW_LEFT}</button>
+  <div class="panels__track">
+{panels_html}
+  </div>
+  <button class="panels__arrow panels__arrow--next" type="button" aria-label="{esc(next_label)}">{ARROW_RIGHT}</button>
+</section>
+
+<section class="works-band">
+  <div class="works-band__inner">
+    <div class="works-band__text">
+      <h2 class="works-band__title">WORKS</h2>
+      <a class="btn" href="{base}works.html"><span class="btn__label">{esc(download)}</span></a>
+      <p class="works-band__note">{esc(roles)}</p>
+    </div>
+    {collage_fig}
+  </div>
+</section>
+"""
+
+
+# ---------------------------------------------------------------------------
+# Works index
+# ---------------------------------------------------------------------------
+
+def works_body(lang, base=""):
+    ja = lang == "ja"
+    cards = []
+    for w in WORKS:
+        title = w["ja_title"] if ja else w["en_title"]
+        meta = w["ja_meta"] if ja else w["en_meta"]
+        fig = media("works/" + w["img"] + ".jpg", title, base=base, alt="")
+        cards.append(f"""      <a class="work-card reveal" href="{base}works/{w['slug']}.html">
+        {fig}
+        <div class="work-card__body">
+          <h2 class="work-card__title">{esc(title)}</h2>
+          <p class="work-card__meta">{esc(meta)}</p>
+        </div>
+      </a>""")
+
+    heading = "WORKS"
+    lead = ("広告、映画、テーマエンターテインメント、空間デザイン、プロダクト開発、"
+            "プロトタイプ製作。分野をまたいで手がけてきた仕事の一部です。" if ja else
+            "Film, advertising, theme parks, spatial design, product development and "
+            "prototype fabrication — a selection of projects across the fields we work in.")
+
+    return f"""
+<section class="section">
+  <div class="shell">
+    <h1 class="display-title">{heading}</h1>
+    <p class="lead u-mb-md">{esc(lead)}</p>
+    <div class="work-grid">
+{chr(10).join(cards)}
+    </div>
+  </div>
+</section>
+"""
+
+
+# ---------------------------------------------------------------------------
+# Work detail pages
+# ---------------------------------------------------------------------------
+# Body copy below is transcribed from the live site. Please proofread it:
+# it was read off screenshots, so a word here or there may need correcting.
+
+ADIDAS_BLOCKS = {
+    "en": dict(
+        stage_title="Foot Fungus.",
+        stage_btn="Read about it here",
+        h1="sos in bel air",
+        p1=("My friend, Gandalf mailed me (yes, that is his name. He's French.)<br>"
+            "&ldquo;Adidas needs a giant mushroom.&rdquo;<br>"
+            "The number of Hobbit jokes that jumped to mind.<br>"
+            "&ldquo;Sure. How big and by when?&rdquo;<br>"
+            "&ldquo;As large as a chair and by Tuesday.&rdquo; (It was Thursday.)<br>"
+            "We talked about 3D printing it, but it was too large and not enough time. "
+            "So we made it out of styrofoam and angel clay, a super soft foam clay. "
+            "It's always fun with such an organic set piece, particularly here where "
+            "there was a bit of freedom in getting the shapes down. Mushroom shoes... "
+            "what a cool concept."),
+        h2="Concept to Construct.",
+        p2=("Adidas provided us with a pretty solid concept. At first, they asked if we "
+            "could make it exactly like their concept art. Yes, of course we could, but "
+            "as time went on, it kept evolving into this ... living thing. Well, not "
+            "really living obviously, but the sculpture just kept growing and changing "
+            "and taking on new formations and life and in the end, we did in fact put "
+            "some real mushrooms on it. Had a good dinner after that, too."),
+    ),
+    "ja": dict(
+        stage_title="Foot Fungus.",
+        stage_btn="詳しく読む",
+        h1="sos in bel air",
+        p1=("友人のガンダルフからメールが届きました（ええ、それが本名です。フランス人です）。<br>"
+            "「アディダスが巨大なキノコを必要としている」<br>"
+            "頭に浮かんだホビットネタの数といったら。<br>"
+            "「いいよ。大きさは？　いつまで？」<br>"
+            "「椅子くらいの大きさで、火曜まで」（その日は木曜でした）<br>"
+            "3Dプリントも検討しましたが、サイズが大きすぎて時間も足りません。"
+            "そこで発泡スチロールと、とても柔らかい軽量粘土「エンジェルクレイ」で製作しました。"
+            "こうした有機的なセットピースはいつも楽しい仕事です。とくに今回は、"
+            "形を決めていく過程にある程度の自由がありました。キノコの靴——なんて面白いコンセプト。"),
+        h2="Concept to Construct.",
+        p2=("アディダスからは、かなり作り込まれたコンセプトが提示されました。"
+            "当初は「コンセプトアートのとおりに製作できるか」という依頼でした。"
+            "もちろん可能です。ただ進めるうちに、それは次第に“生きもの”のように変化していきました。"
+            "実際に生きているわけではありませんが、彫刻はどんどん成長し、"
+            "新しい形と生命を帯びていきます。最終的には本物のキノコも取り付けました。"
+            "そのあとの食事も、なかなかのものでした。"),
+    ),
+}
+
+BRIGHTON_BLOCKS = {
+    "en": dict(
+        band="SYN ENTERTAINMENT",
+        p1=("The Brighton Miracle is an independent film, made by and for those that love "
+            "the game of rugby. In 2015, Japan shocked the world by beating the South "
+            "African team, breaking the way forward for Japan to be taken seriously in "
+            "the sport."),
+        p2=("Max Mannix had come to Japan to scout locations, actors and gamer help. As "
+            "soon as I read the script, I was in. When Max told me Temuera Morrison was "
+            "set to play Eddie Jones, I basically signed in blood. I was like, "
+            "&ldquo;you know that's Jango, Boba, Rex AND Cody, right??&rdquo;<br>"
+            "Max said, &ldquo;Who?&rdquo;"),
+        stage_title="The movie was to be shot half in Australia, half in Japan.",
+        stage_body=("Long before we were over sure the movie would be made (Max always "
+                    "knew), Max and I talked over the logistics of using lidar scans of "
+                    "the Brighton stadium, crowd simulation, and casting for a whole "
+                    "rugby team. Via a few degrees from Kevin Bacon, I happened to know "
+                    "three of the original players, but we couldn't use them. We decided "
+                    "to use original footage of the game intercut with the movie. Our "
+                    "crew handled the production and casting for the Japanese part of "
+                    "the shoot as well as some of the pre-viz."),
+        stills="A few stills from the movie. You wanna see more, you gotta get Amazon Prime!",
+    ),
+    "ja": dict(
+        band="SYN ENTERTAINMENT",
+        p1=("『The Brighton Miracle』は、ラグビーを愛する人たちの手による、"
+            "ラグビーを愛する人たちのためのインディペンデント映画です。"
+            "2015年、日本代表は南アフリカ代表を破って世界を驚かせ、"
+            "日本のラグビーが真剣に受け止められる道を切り開きました。"),
+        p2=("マックス・マニックスがロケハン、俳優、そして制作の協力者を探して来日しました。"
+            "脚本を読んだ瞬間に、参加を決めました。"
+            "エディー・ジョーンズ役にテムエラ・モリソンが決まったと聞いたときは、"
+            "血判を押す勢いでした。「あれはジャンゴで、ボバで、レックスで、"
+            "しかもコディだぞ？」と言った私に、<br>"
+            "マックスは「誰のこと？」と。"),
+        stage_title="撮影はオーストラリアと日本で半分ずつ行われる予定でした。",
+        stage_body=("映画の実現が確実になるずっと前から（マックスは最初から確信していました）、"
+                    "ブライトンのスタジアムの LiDAR スキャンの活用、群衆シミュレーション、"
+                    "そしてラグビーチーム一つ分のキャスティングについて話し合っていました。"
+                    "ケヴィン・ベーコン数にして数手の縁で、実際の選手3名と面識がありましたが、"
+                    "起用はかないませんでした。そこで実際の試合映像を本編に織り込む方法を採りました。"
+                    "日本パートの撮影におけるプロダクションとキャスティング、"
+                    "および一部のプリビズを当社のチームが担当しています。"),
+        stills="映画からのスチールを何点か。もっと見たい方は Amazon Prime へ！",
+    ),
+}
+
+
+def work_pager(lang, slug, base):
+    """Previous / next project links, as at the foot of each work page."""
+    ja = lang == "ja"
+    i = WORK_INDEX[slug]
+    prev_w = WORKS[i - 1] if i > 0 else None
+    next_w = WORKS[i + 1] if i < len(WORKS) - 1 else None
+
+    left = ""
+    if prev_w:
+        t = prev_w["ja_title"] if ja else prev_w["en_title"]
+        left = (f'<a href="{base}works/{prev_w["slug"]}.html">'
+                f'<span aria-hidden="true">&lsaquo;</span> {esc(t)}</a>')
+    right = ""
+    if next_w:
+        t = next_w["ja_title"] if ja else next_w["en_title"]
+        right = (f'<a class="pager__spacer" href="{base}works/{next_w["slug"]}.html">'
+                 f'{esc(t)} <span aria-hidden="true">&rsaquo;</span></a>')
+
+    return f"""
+<section class="shell">
+  <nav class="pager" aria-label="{'実績のページ送り' if ja else 'Project navigation'}">
+    {left}
+    {right}
+  </nav>
+</section>
+"""
+
+
+def work_body(work, lang, base):
+    """One project page. Slugs with transcribed copy get their full layout."""
+    ja = lang == "ja"
+    slug = work["slug"]
+    title = work["ja_title"] if ja else work["en_title"]
+    meta = work["ja_meta"] if ja else work["en_meta"]
+    img = work["img"]
+
+    head = f"""
+<section class="shell">
+  <div class="page-title">
+    <h1 class="page-title__main">{esc(title)}</h1>
+    <p class="page-title__meta">{esc(meta)}</p>
+  </div>
+</section>
+"""
+
+    if slug == "adidas-mycelium":
+        t = ADIDAS_BLOCKS["ja" if ja else "en"]
+        grid = "\n".join(
+            "      " + media(f"works/{img}-{n}.jpg", f"{title} {n}", base=base, alt="")
+            for n in range(1, 7))
+        body = f"""
+<section class="stage">
+  {media("works/" + img + "-hero.jpg", title, cls="media--light", base=base, eager=True, alt="")}
+  <div class="stage__copy">
+    <p class="stage__title">{esc(t["stage_title"])}</p>
+    <a class="btn btn--sm" href="#story"><span class="btn__label">{esc(t["stage_btn"])}</span></a>
+  </div>
+</section>
+
+<section class="shell" id="story">
+  <div class="duo">
+    <div class="reveal">
+      <h2 class="duo__title duo__title--underline">{esc(t["h1"])}</h2>
+      <div class="duo__body"><p>{t["p1"]}</p></div>
+    </div>
+    {media("works/" + img + "-logo.jpg", "adidas", cls="duo__media", base=base, alt="")}
+  </div>
+
+  <div class="duo duo--reverse">
+    <div class="reveal">
+      <h2 class="duo__title">{esc(t["h2"])}</h2>
+      <div class="duo__body"><p>{t["p2"]}</p></div>
+    </div>
+    {media("works/" + img + "-sculpt.jpg", title, cls="duo__media", base=base, alt="")}
+  </div>
+
+  <div class="grid-3 u-mt-md">
+{grid}
   </div>
 </section>
 
 <section class="section">
-  <div class="shell shell--narrow">
-    <div class="stats reveal u-mb-xl">
-      <div><p class="stat__num lat">11%</p><p class="stat__label">Average yearly growth at Anicom</p></div>
-      <div><p class="stat__num lat">6 + 3</p><p class="stat__label">Offices and themed locations designed</p></div>
-      <div><p class="stat__num lat">3</p><p class="stat__label">Teams currently mentored</p></div>
-    </div>
+  <div class="shell">
+    {media("works/" + img + "-final.jpg", title, cls="media--light", base=base, alt="")}
+  </div>
+</section>
+"""
 
-    <div class="section-head reveal">
-      <p class="eyebrow">Experience</p>
-      <h2 class="h2 section-head__title">Experience</h2>
+    elif slug == "brighton-miracle":
+        t = BRIGHTON_BLOCKS["ja" if ja else "en"]
+        grid = "\n".join(
+            "      " + media(f"works/{img}-{n}.jpg", f"{title} {n}", base=base, alt="")
+            for n in range(1, 7))
+        body = f"""
+<section class="u-black">
+  <h2 class="band-title">{esc(t["band"])}</h2>
+</section>
+
+<section class="shell">
+  <div class="duo">
+    {media("works/" + img + "-match.jpg", title, cls="duo__media", base=base, alt="")}
+    <div class="duo__body reveal">
+      <p>{t["p1"]}</p>
+      <p>{t["p2"]}</p>
     </div>
-    <ol class="timeline">
-{roles}
-    </ol>
   </div>
 </section>
 
-<section class="section section--tint">
-  <div class="shell shell--narrow">
-    <div class="section-head reveal">
-      <p class="eyebrow">Education</p>
-      <h2 class="h2 section-head__title">Education</h2>
-    </div>
-    <ol class="timeline">
-{edu}
-    </ol>
+<section class="stage">
+  {media("works/" + img + "-eddie.jpg", title, base=base, alt="")}
+  <div class="stage__copy">
+    <p class="stage__title">{esc(t["stage_title"])}</p>
   </div>
 </section>
 
+<section class="shell section">
+  <div class="duo__body u-narrow"><p>{t["stage_body"]}</p></div>
+  <p class="duo__body u-mt-md">{esc(t["stills"])}</p>
+  <div class="grid-3 u-mt-md">
+{grid}
+  </div>
+</section>
+"""
+
+    else:
+        # Layout is ready; copy and photography still to come from the archive.
+        placeholder = ("この実績のページは準備中です。詳細はお問い合わせください。" if ja else
+                       "This project page is being prepared. Please get in touch for details.")
+        body = f"""
+<section class="stage">
+  {media("works/" + img + "-hero.jpg", title, base=base, eager=True, alt="")}
+</section>
+
+<!-- TODO: copy across the body text and photography for this project. -->
+<section class="shell section">
+  <div class="duo__body u-narrow"><p>{esc(placeholder)}</p></div>
+</section>
+"""
+
+    return head + body + work_pager(lang, slug, base)
+
+
+# ---------------------------------------------------------------------------
+# About
+# ---------------------------------------------------------------------------
+
+def about_body(lang, base=""):
+    ja = lang == "ja"
+
+    if ja:
+        paras = [
+            "WRIGHT DESIGN llc は、東京・新宿にあるデザインコンサルティング／プロダクションスタジオです。"
+            "コンセプト設計、デザイン、エンジニアリング、そして実際に手を動かす造形までを、"
+            "ひとつの制作プロセスとしてつなぎます。",
+            "広告、映画、テーマエンターテインメント、インタラクティブ体験、プロダクト開発。"
+            "領域は異なっても、企画の初期段階から「どうつくるか」を織り込んで設計します。"
+            "撮影、展示、空間体験、実写の特殊効果まで、品質と実行可能性の両方を同じテーブルの上で扱います。",
+            "代表のジェームス・ライトは、ディズニーパークス、東京ディズニーランドでの"
+            "オンステージ・アートプロダクション、映画、空間デザイン、造形・製作、"
+            "そして MIT xPRO での先端製造の研究までを横断してきました。",
+            "1992年、ノースカロライナ大学チャペルヒル校の Radio, Television and Motion Picture "
+            "Institute に参加。1996年にノースカロライナ大学グリーンズボロ校を卒業し、"
+            "英語学およびコミュニケーション学の学士号を取得。2000年に東京ディズニーランドへ異動し、"
+            "オンステージのアーティストとして2年間従事しました。",
+            "2021年には MIT xPRO の「Additive Manufacturing for Innovative Design and Production"
+            "（3Dプリンティング）」修了証を取得。ディズニー・イマジニアの Luc Steadman 氏のもとで"
+            "テーマパークデザインを、ピクサーのアートディレクター Anthony Christov 氏のもとで"
+            "ビジュアルデベロップメントとアートディレクションを学びました。"
+            "Stan Winston Character Arts では、クリーチャーデザイン、造形・製作、プロダクションデザイン、"
+            "アニマトロニクスデザイン、カメラ内特殊効果を修めています。",
+            "アニコム ホールディングスでは、コンサルタントとして関わった後、2009年から専任として"
+            "インハウスデザイン部門を立ち上げました。現在もブランディング、ソフトウェア開発、"
+            "プロダクトデザインの3チームをメンタリングしています。",
+        ]
+        services_head = "提供するもの"
+        services = ["クリエイティブディレクション", "プロダクションデザイン",
+                    "AM / プロトタイピング", "ファブリケーション（造形・製作）",
+                    "CGI・ビジュアル開発", "実写・特殊効果サポート"]
+        studio_head = "スタジオ概要"
+        facts = [("名称", COMPANY + "（" + COMPANY_JA + "）"),
+                 ("所在地", "〒160-0023 東京都新宿区西新宿 7-21-16 菊屋ビル 2F"),
+                 ("代表", "ジェームス・ライト（Creative Director / Production Designer）"),
+                 ("対応言語", "日本語・英語")]
+    else:
+        paras = [
+            "WRIGHT DESIGN llc is a design consulting and production studio in Shinjuku, "
+            "Tokyo, connecting concept, design, engineering and hands-on fabrication in "
+            "one production-minded process.",
+            "Advertising, film, themed entertainment, interactive experiences, product "
+            "development — the fields differ, the method does not. Bringing the realities "
+            "of production into the earliest stage of a project is what keeps a design "
+            "from stopping at the drawing. Across shoots, exhibitions, spatial experiences "
+            "and practical effects, quality and executability sit on the same table.",
+            "Founder James Wright brings experience from Disney Parks, on-stage art "
+            "production at Tokyo Disneyland, film, spatial design, fabrication and "
+            "advanced manufacturing studies through MIT xPRO.",
+            "In 1992 he attended UNC Chapel Hill's Radio, Television and Motion Picture "
+            "Institute, and in 1996 graduated from the University of North Carolina at "
+            "Greensboro with a BA in English and Communication. He transferred to Tokyo "
+            "Disneyland in 2000 and worked as an on-stage artist for two years.",
+            "In 2021 he received a certificate from MIT xPRO in Additive Manufacturing "
+            "for Innovative Design and Production (3D printing). He studied theme-park "
+            "design under Disney Imagineer Luc Steadman, and visual development and art "
+            "direction under Pixar art director Anthony Christov. At Stan Winston "
+            "Character Arts he studied creature design, fabrication, production design, "
+            "animatronic design and in-camera special effects.",
+            "At Anicom Holdings he began as a consultant before joining exclusively in "
+            "2009 to build the in-house design department, and still mentors three teams "
+            "across branding, software development and product design.",
+        ]
+        services_head = "What we do"
+        services = ["Creative Direction", "Production Design", "AM / Prototyping",
+                    "Fabrication", "CGI & Visual Development",
+                    "Practical & Special Effects"]
+        studio_head = "Studio"
+        facts = [("Name", COMPANY),
+                 ("Address", "Kikuya Bld 2F, NishiShinjuku 7-21-16, Shinjuku, Tokyo 160-0023"),
+                 ("Principal", "James Wright — Creative Director / Production Designer"),
+                 ("Languages", "English and Japanese")]
+
+    body_paras = "\n      ".join(f"<p>{p}</p>" for p in paras)
+    service_items = "\n      ".join(f"<li>{esc(s)}</li>" for s in services)
+    fact_rows = "\n      ".join(
+        f'<div class="facts__row"><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>'
+        for k, v in facts)
+
+    return f"""
 <section class="section">
-  <div class="shell shell--narrow">
-    <div class="section-head reveal">
-      <p class="eyebrow">Certificates</p>
-      <h2 class="h2 section-head__title">Certificates &amp; training</h2>
+  <div class="shell shell--inset">
+    <h1 class="display-title">ABOUT</h1>
+    <div class="duo">
+      {media("about/portrait.jpg", "Portrait", cls="duo__media u-portrait", base=base, alt="James Wright")}
+      <div class="duo__body reveal">
+      {body_paras}
+      </div>
     </div>
-    <ul class="bullets reveal">
-{certs}
-    </ul>
   </div>
 </section>
 
-<section class="section section--tint">
-  <div class="shell shell--narrow">
-    <div class="section-head reveal">
-      <p class="eyebrow">Clients</p>
-      <h2 class="h2 section-head__title">Selected clients</h2>
-    </div>
-    <ul class="bullets reveal">
-      <li>Anicom Holdings — founded and lead the in-house design department</li>
-      <li>Bento Labs</li>
-      <li>Syn World</li>
-      <li>Miracle Films</li>
-      <li>Eastpool Films</li>
-      <li>Rugby World Cup 2019</li>
-      <li>Mastercard</li>
+<section class="shell shell--inset section">
+  <h2 class="duo__title">{esc(services_head)}</h2>
+  <ul class="service-list">
+      {service_items}
+  </ul>
+</section>
+
+<section class="shell shell--inset section">
+  <h2 class="duo__title">{esc(studio_head)}</h2>
+  <dl class="facts">
+      {fact_rows}
+  </dl>
+</section>
+"""
+
+
+# ---------------------------------------------------------------------------
+# Client portal
+# ---------------------------------------------------------------------------
+
+def portal_body(lang, base=""):
+    ja = lang == "ja"
+    note = ("担当プロジェクトの資料・進行状況はこちらから。アクセス情報をお持ちでない場合は"
+            "担当者までご連絡ください。" if ja else
+            "Project files and status for current clients. If you do not have access "
+            "details, please get in touch with your contact here.")
+    open_label = "開く" if ja else "Open"
+
+    items = []
+    for i, name in enumerate(PORTAL):
+        pid = f"portal-{i}"
+        items.append(f"""      <li class="accordion__item">
+        <h2>
+          <button class="accordion__btn" type="button" aria-expanded="false" aria-controls="{pid}">
+            <span class="accordion__icon" aria-hidden="true"></span>
+            <span>{esc(name)}</span>
+          </button>
+        </h2>
+        <div class="accordion__panel" id="{pid}" hidden>
+          <div class="accordion__inner">
+            <p><a href="mailto:{EMAIL}?subject={esc(name)}">{esc(open_label)} — {esc(name)}</a></p>
+          </div>
+        </div>
+      </li>""")
+
+    return f"""
+<section class="section">
+  <div class="shell shell--inset">
+    <h1 class="display-title">Client Portal</h1>
+    <p class="lead u-mb-md">{esc(note)}</p>
+    <ul class="accordion">
+{chr(10).join(items)}
     </ul>
   </div>
 </section>
-{cta_block(lang)}"""
+"""
 
+
+# ---------------------------------------------------------------------------
+# Contact
+# ---------------------------------------------------------------------------
 
 def contact_body(lang, base=""):
     ja = lang == "ja"
-    mail = f"{EMAIL_USER}@{EMAIL_HOST}"
 
     if ja:
-        return f"""
-<section class="page-head">
-  <div class="shell">
-    <p class="eyebrow">Contact</p>
-    <h1 class="h1 page-head__title">お問い合わせ</h1>
-    <p class="lead">プロジェクトのご相談、お見積り、取材のご依頼など、お気軽にご連絡ください。日本語・英語のどちらでも対応いたします。</p>
-  </div>
-</section>
-
-<section class="section">
-  <div class="shell split">
-    <div class="reveal">
-      <h2 class="h3 u-mb-sm">スタジオ</h2>
-      <address class="address">
-        <strong class="lat">{esc(COMPANY)}</strong><br>
-        {ADDRESS_JA}
-      </address>
-      <p class="u-mt-sm">
-        <a class="link lat" href="mailto:{mail}">{mail}</a>
-      </p>
-      <p class="muted u-mt-md u-small">
-        ご返信は通常2〜3営業日以内に差し上げます。<br>
-        お預かりした情報の取り扱いについては<a class="link" href="privacy.html">プライバシーポリシー</a>をご確認ください。
-      </p>
-    </div>
-
-    <div class="reveal">
-      <h2 class="h3 u-mb-md">フォームから送る</h2>
-
-      <!-- The form posts to a same-origin PHP handler. If you are hosting
-           without PHP, delete this <form> and keep the mailto link above. -->
-      <form class="form" method="post" action="contact-send.php" data-guard novalidate>
-        <div class="field">
-          <label class="field__label" for="f-name">お名前<span class="field__req">必須</span></label>
-          <input class="input" type="text" id="f-name" name="name" required maxlength="100" autocomplete="name">
-        </div>
-        <div class="field">
-          <label class="field__label" for="f-company">会社名・団体名</label>
-          <input class="input" type="text" id="f-company" name="company" maxlength="120" autocomplete="organization">
-        </div>
-        <div class="field">
-          <label class="field__label" for="f-email">メールアドレス<span class="field__req">必須</span></label>
-          <input class="input" type="email" id="f-email" name="email" required maxlength="180" autocomplete="email" inputmode="email">
-        </div>
-        <div class="field">
-          <label class="field__label" for="f-subject">件名</label>
-          <input class="input" type="text" id="f-subject" name="subject" maxlength="150">
-        </div>
-        <div class="field">
-          <label class="field__label" for="f-message">お問い合わせ内容<span class="field__req">必須</span></label>
-          <textarea class="textarea" id="f-message" name="message" required maxlength="5000"></textarea>
-          <span class="field__hint">プロジェクトの概要、スケジュール、ご予算の目安をお書き添えいただけると、より具体的にご返答できます。</span>
-        </div>
-
-        <!-- Anti-spam: a bait field bots fill in, and a render timestamp the
-             server uses to reject instant submissions. Both are checked
-             server-side; neither replaces that check. -->
-        <div class="hp" aria-hidden="true">
-          <label for="f-website">Website</label>
-          <input type="text" id="f-website" name="website" tabindex="-1" autocomplete="off">
-        </div>
-        <input type="hidden" name="form_ts" value="">
-
-        <div>
-          <button class="btn" type="submit" data-sending="送信中…">送信する <span class="btn__arrow" aria-hidden="true">→</span></button>
-        </div>
-        <p class="form__note">送信いただいた内容は、お問い合わせへの回答のみに使用します。第三者への提供は行いません。</p>
-      </form>
-    </div>
-  </div>
-</section>"""
+        lead = "ご相談内容をお聞かせください。"
+        L = dict(name="お名前", first="姓", last="名", email="メールアドレス",
+                 message="お問い合わせ内容", req="（必須）", send="送信",
+                 sending="送信中…",
+                 note="送信いただいた内容は、お問い合わせへの回答のみに使用します。"
+                      "第三者への提供は行いません。")
+    else:
+        lead = "Let us know what we can do for you."
+        L = dict(name="Name", first="First Name", last="Last Name", email="Email",
+                 message="Message", req="(required)", send="Send",
+                 sending="Sending…",
+                 note="What you send is used only to answer your enquiry. "
+                      "It is never passed to third parties.")
 
     return f"""
-<section class="page-head">
+<section class="section">
   <div class="shell">
-    <p class="eyebrow">Contact</p>
-    <h1 class="h1 page-head__title">Get in touch</h1>
-    <p class="lead">Project enquiries, estimates and press requests are all welcome. We work in English and Japanese.</p>
+    <div class="duo">
+      <div>
+        <h1 class="contact-lead">{esc(lead)}</h1>
+        <div class="contact-social">
+          <a href="{BEHANCE_URL}" rel="noopener noreferrer" target="_blank" aria-label="Behance">{ICON_BEHANCE}</a>
+          <a href="{LINKEDIN_URL}" rel="noopener noreferrer" target="_blank" aria-label="LinkedIn">{ICON_LINKEDIN}</a>
+          <a href="mailto:{EMAIL}" aria-label="Email">{ICON_MAIL}</a>
+        </div>
+      </div>
+
+      <div>
+        <!-- Posts to a same-origin PHP handler. Without PHP, delete this form
+             and keep the mailto links; nothing else depends on it. -->
+        <form class="form" method="post" action="{base}contact-send.php" data-guard novalidate>
+          <p class="form__legend">{esc(L['name'])}</p>
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="f-first">{esc(L['first'])} <span class="field__opt">{esc(L['req'])}</span></label>
+              <input class="input" type="text" id="f-first" name="first_name" required maxlength="80" autocomplete="given-name">
+            </div>
+            <div class="field">
+              <label class="field__label" for="f-last">{esc(L['last'])} <span class="field__opt">{esc(L['req'])}</span></label>
+              <input class="input" type="text" id="f-last" name="last_name" required maxlength="80" autocomplete="family-name">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="f-email">{esc(L['email'])} <span class="field__opt">{esc(L['req'])}</span></label>
+            <input class="input" type="email" id="f-email" name="email" required maxlength="180" autocomplete="email" inputmode="email">
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="f-message">{esc(L['message'])} <span class="field__opt">{esc(L['req'])}</span></label>
+            <textarea class="textarea" id="f-message" name="message" required maxlength="5000" rows="4"></textarea>
+          </div>
+
+          <!-- Anti-spam: a bait field bots fill in, plus a render timestamp the
+               server uses to reject instant submissions. Both checked server-side. -->
+          <div class="hp" aria-hidden="true">
+            <label for="f-website">Website</label>
+            <input type="text" id="f-website" name="website" tabindex="-1" autocomplete="off">
+          </div>
+          <input type="hidden" name="form_ts" value="">
+
+          <div>
+            <button class="btn" type="submit" data-sending="{esc(L['sending'])}"><span class="btn__label">{esc(L['send'])}</span></button>
+          </div>
+          <p class="form__note">{esc(L['note'])}</p>
+        </form>
+      </div>
+    </div>
   </div>
 </section>
+"""
 
-<section class="section">
-  <div class="shell split">
-    <div class="reveal">
-      <h2 class="h3 u-mb-sm">Studio</h2>
-      <address class="address">
-        <strong class="lat">{esc(COMPANY)}</strong><br>
-        {ADDRESS_EN}
-      </address>
-      <p class="u-mt-sm">
-        <a class="link lat" href="mailto:{mail}">{mail}</a>
-      </p>
-      <p class="muted u-mt-md u-small">
-        We normally reply within two to three business days.<br>
-        See our <a class="link" href="privacy.html">privacy policy</a> for how enquiries are handled.
-      </p>
-    </div>
 
-    <div class="reveal">
-      <h2 class="h3 u-mb-md">Send a message</h2>
-
-      <form class="form" method="post" action="contact-send.php" data-guard novalidate>
-        <div class="field">
-          <label class="field__label" for="f-name">Name<span class="field__req">required</span></label>
-          <input class="input" type="text" id="f-name" name="name" required maxlength="100" autocomplete="name">
-        </div>
-        <div class="field">
-          <label class="field__label" for="f-company">Company</label>
-          <input class="input" type="text" id="f-company" name="company" maxlength="120" autocomplete="organization">
-        </div>
-        <div class="field">
-          <label class="field__label" for="f-email">Email<span class="field__req">required</span></label>
-          <input class="input" type="email" id="f-email" name="email" required maxlength="180" autocomplete="email" inputmode="email">
-        </div>
-        <div class="field">
-          <label class="field__label" for="f-subject">Subject</label>
-          <input class="input" type="text" id="f-subject" name="subject" maxlength="150">
-        </div>
-        <div class="field">
-          <label class="field__label" for="f-message">Message<span class="field__req">required</span></label>
-          <textarea class="textarea" id="f-message" name="message" required maxlength="5000"></textarea>
-          <span class="field__hint">A sketch of the project, the schedule and a budget range lets us answer with something concrete.</span>
-        </div>
-
-        <div class="hp" aria-hidden="true">
-          <label for="f-website">Website</label>
-          <input type="text" id="f-website" name="website" tabindex="-1" autocomplete="off">
-        </div>
-        <input type="hidden" name="form_ts" value="">
-
-        <div>
-          <button class="btn" type="submit" data-sending="Sending&hellip;">Send message <span class="btn__arrow" aria-hidden="true">&rarr;</span></button>
-        </div>
-        <p class="form__note">What you send is used only to answer your enquiry. It is never passed to third parties.</p>
-      </form>
-    </div>
-  </div>
-</section>"""
-
+# ---------------------------------------------------------------------------
+# Privacy / 404
+# ---------------------------------------------------------------------------
 
 def privacy_body(lang, base=""):
-    if lang == "ja":
-        return f"""
-<section class="page-head">
-  <div class="shell shell--narrow">
-    <p class="eyebrow">Legal</p>
-    <h1 class="h1 page-head__title">プライバシーポリシー</h1>
-    <p class="lead">{esc(COMPANY)}（以下「当スタジオ」）は、お問い合わせに際してお預かりする個人情報を、以下の方針に基づいて取り扱います。</p>
-  </div>
-</section>
+    ja = lang == "ja"
+    if ja:
+        title = "プライバシーポリシー"
+        blocks = [
+            ("1. 取得する情報",
+             "お問い合わせフォームおよびメールを通じて、お名前、メールアドレス、"
+             "お問い合わせ内容をお預かりします。加えて、サーバーの稼働記録として、"
+             "アクセス日時、参照元、IPアドレス、ブラウザの種類が自動的に記録されます。"),
+            ("2. 利用目的",
+             "お預かりした情報は、お問い合わせへの回答、およびご相談いただいた業務の遂行の"
+             "ためにのみ利用します。それ以外の目的には使用しません。"),
+            ("3. 第三者提供",
+             "法令に基づく場合を除き、ご本人の同意なく第三者に個人情報を提供することはありません。"),
+            ("4. クッキー・アクセス解析",
+             "当サイトはトラッキングクッキーを使用しません。また、第三者による広告配信・"
+             "アクセス解析のスクリプトも一切設置していません。"),
+            ("5. 安全管理",
+             "当サイトは全ページを HTTPS で配信し、お預かりした情報への不正アクセス、紛失、"
+             "改ざん、漏えいを防ぐために必要かつ適切な措置を講じます。"),
+            ("6. 開示・訂正・削除のご請求",
+             "個人情報の開示、訂正、利用停止、削除のご請求は、下記の連絡先までご連絡ください。"),
+            ("7. お問い合わせ窓口",
+             f"{COMPANY}　〒160-0023 東京都新宿区西新宿 7-21-16 菊屋ビル 2F　{EMAIL}"),
+        ]
+        updated = f"最終更新：{BUILD_YEAR}年"
+    else:
+        title = "Privacy Policy"
+        blocks = [
+            ("1. What we collect",
+             "Through the contact form and by email we receive your name, email address "
+             "and the content of your message. Our server additionally records standard "
+             "access logs: timestamp, referrer, IP address and browser type."),
+            ("2. How it is used",
+             "Only to answer your enquiry and to carry out any work that follows from it."),
+            ("3. Third parties",
+             "We do not share personal information with third parties without your "
+             "consent, except where required by law."),
+            ("4. Cookies and analytics",
+             "This site sets no tracking cookies and loads no third-party advertising or "
+             "analytics scripts."),
+            ("5. Security",
+             "The whole site is served over HTTPS, and we take appropriate measures to "
+             "protect the information you send."),
+            ("6. Access, correction and deletion",
+             "To request disclosure, correction, suspension of use or deletion of your "
+             "personal information, contact us at the address below."),
+            ("7. Contact",
+             f"{COMPANY}, Kikuya Bld 2F, NishiShinjuku 7-21-16, Shinjuku, Tokyo "
+             f"160-0023 — {EMAIL}"),
+        ]
+        updated = f"Last updated: {BUILD_YEAR}"
 
-<section class="section">
-  <div class="shell shell--narrow">
-    <h2 class="h3 u-mb-sm">1. 取得する情報</h2>
-    <p class="measure">お問い合わせフォームおよびメールを通じて、お名前、会社名・団体名、メールアドレス、お問い合わせ内容をお預かりします。加えて、サーバーの稼働記録として、アクセス日時、参照元、IPアドレス、ブラウザの種類が自動的に記録されます。</p>
-
-    <h2 class="h3 u-mt-lg">2. 利用目的</h2>
-    <p class="measure">お預かりした情報は、お問い合わせへの回答、およびご相談いただいた業務の遂行のためにのみ利用します。それ以外の目的には使用しません。</p>
-
-    <h2 class="h3 u-mt-lg">3. 第三者提供</h2>
-    <p class="measure">法令に基づく場合を除き、ご本人の同意なく第三者に個人情報を提供することはありません。</p>
-
-    <h2 class="h3 u-mt-lg">4. クッキー・アクセス解析</h2>
-    <p class="measure">当サイトはクッキーを使用しません。また、第三者による広告配信・アクセス解析のスクリプトも一切設置していません。お問い合わせフォームをご利用の場合に限り、不正送信を防ぐ目的でセッションクッキーを一時的に使用することがあります。</p>
-
-    <h2 class="h3 u-mt-lg">5. 安全管理</h2>
-    <p class="measure">当サイトは全ページを HTTPS（暗号化通信）で配信し、お預かりした情報への不正アクセス、紛失、改ざん、漏えいを防ぐために必要かつ適切な措置を講じます。</p>
-
-    <h2 class="h3 u-mt-lg">6. 保有期間</h2>
-    <p class="measure">お問い合わせの内容は、対応の完了後、業務上必要な期間を経過した時点で速やかに削除します。</p>
-
-    <h2 class="h3 u-mt-lg">7. 開示・訂正・削除のご請求</h2>
-    <p class="measure">ご本人からの個人情報の開示、訂正、利用停止、削除のご請求については、下記の連絡先までご連絡ください。速やかに対応いたします。</p>
-
-    <h2 class="h3 u-mt-lg">8. お問い合わせ窓口</h2>
-    <p class="measure">
-      <strong class="lat">{esc(COMPANY)}</strong><br>
-      {ADDRESS_JA}<br>
-      <a class="link lat" href="mailto:{EMAIL_USER}@{EMAIL_HOST}">{EMAIL_USER}@{EMAIL_HOST}</a>
-    </p>
-
-    <p class="muted u-mt-xl u-small">最終更新：{BUILD_YEAR}年</p>
-  </div>
-</section>"""
+    sections = "\n    ".join(
+        f'<h2 class="duo__title u-mt-md">{esc(h)}</h2><div class="duo__body"><p>{esc(b)}</p></div>'
+        for h, b in blocks)
 
     return f"""
-<section class="page-head">
-  <div class="shell shell--narrow">
-    <p class="eyebrow">Legal</p>
-    <h1 class="h1 page-head__title">Privacy policy</h1>
-    <p class="lead">{esc(COMPANY)} handles the personal information you send us according to the policy below.</p>
+<section class="section">
+  <div class="shell u-narrow">
+    <h1 class="display-title">{esc(title)}</h1>
+    {sections}
+    <p class="form__note u-mt-lg">{esc(updated)}</p>
   </div>
 </section>
-
-<section class="section">
-  <div class="shell shell--narrow">
-    <h2 class="h3 u-mb-sm">1. What we collect</h2>
-    <p class="measure">Through the contact form and by email we receive your name, company, email address and the content of your message. Our server additionally records standard access logs: timestamp, referrer, IP address and browser type.</p>
-
-    <h2 class="h3 u-mt-lg">2. How it is used</h2>
-    <p class="measure">Only to answer your enquiry and to carry out any work that follows from it. Nothing else.</p>
-
-    <h2 class="h3 u-mt-lg">3. Third parties</h2>
-    <p class="measure">We do not share personal information with third parties without your consent, except where required by law.</p>
-
-    <h2 class="h3 u-mt-lg">4. Cookies and analytics</h2>
-    <p class="measure">This site sets no tracking cookies and loads no third-party advertising or analytics scripts. A temporary session cookie is used only while you are using the contact form, to prevent forged submissions.</p>
-
-    <h2 class="h3 u-mt-lg">5. Security</h2>
-    <p class="measure">The whole site is served over HTTPS, and we take appropriate measures to protect the information you send from unauthorised access, loss, alteration and disclosure.</p>
-
-    <h2 class="h3 u-mt-lg">6. Retention</h2>
-    <p class="measure">Enquiry content is deleted once it is no longer needed for the matter it relates to.</p>
-
-    <h2 class="h3 u-mt-lg">7. Access, correction and deletion</h2>
-    <p class="measure">To request disclosure, correction, suspension of use or deletion of your personal information, contact us at the address below and we will respond promptly.</p>
-
-    <h2 class="h3 u-mt-lg">8. Contact</h2>
-    <p class="measure">
-      <strong class="lat">{esc(COMPANY)}</strong><br>
-      {ADDRESS_EN}<br>
-      <a class="link lat" href="mailto:{EMAIL_USER}@{EMAIL_HOST}">{EMAIL_USER}@{EMAIL_HOST}</a>
-    </p>
-
-    <p class="muted u-mt-xl u-small">Last updated: {BUILD_YEAR}</p>
-  </div>
-</section>"""
+"""
 
 
 def notfound_body(lang, base=""):
-    if lang == "ja":
-        return """
-<section class="hero hero--compact">
-  <div class="shell hero__inner">
-    <p class="eyebrow">Error 404</p>
-    <h1 class="display hero__title">ページが<br><span class="accent">見つかりません。</span></h1>
-    <p class="lead hero__lead">お探しのページは移動または削除された可能性があります。お手数ですが、以下のリンクからお進みください。</p>
-    <p class="hero__actions">
-      <a class="btn" href="/">ホームへ戻る <span class="btn__arrow" aria-hidden="true">→</span></a>
-      <a class="btn btn--ghost" href="/works.html">実績を見る</a>
-    </p>
+    ja = lang == "ja"
+    title = "404"
+    msg = ("お探しのページは移動または削除された可能性があります。" if ja else
+           "The page you were looking for may have moved or been removed.")
+    back = "ホームへ戻る" if ja else "Back to home"
+    return f"""
+<section class="section">
+  <div class="shell u-narrow u-center">
+    <h1 class="display-title">{title}</h1>
+    <p class="lead u-mb-md">{esc(msg)}</p>
+    <p><a class="btn" href="{base}index.html"><span class="btn__label">{esc(back)}</span></a></p>
   </div>
-</section>"""
-    return """
-<section class="hero hero--compact">
-  <div class="shell hero__inner">
-    <p class="eyebrow">Error 404</p>
-    <h1 class="display hero__title">Page<br><span class="accent">not found.</span></h1>
-    <p class="lead hero__lead">The page you were looking for may have moved or been removed. Try one of the links below.</p>
-    <p class="hero__actions">
-      <a class="btn" href="/en/">Back to home <span class="btn__arrow" aria-hidden="true">&rarr;</span></a>
-      <a class="btn btn--ghost" href="/en/works.html">See the work</a>
-    </p>
-  </div>
-</section>"""
+</section>
+"""
 
 
 # ---------------------------------------------------------------------------
@@ -1139,42 +1003,46 @@ def notfound_body(lang, base=""):
 # ---------------------------------------------------------------------------
 
 PAGES = [
-    dict(file="index.html", body=home_body,
+    dict(file="index.html", body=home_body, priority="1.0",
          ja_title=f"{COMPANY}｜東京のクリエイティブディレクション／プロダクションデザイン",
          en_title=f"{COMPANY} | Creative Direction and Production Design in Tokyo",
-         ja_desc="東京・新宿のクリエイティブスタジオ。コンセプト設計からデザイン、造形・製作までを一貫した制作プロセスでつなぎます。広告、映画、テーマエンターテインメント、空間、プロダクト開発。",
-         en_desc="A Tokyo creative studio connecting concept, design, engineering and hands-on fabrication in one production-minded process. Advertising, film, themed entertainment, spatial and product work.",
-         priority="1.0"),
-    dict(file="works.html", body=works_body,
-         ja_title=f"実績｜{COMPANY}", en_title=f"Works | {COMPANY}",
-         ja_desc="広告、映画、テーマエンターテインメント、空間デザイン、プロダクト開発、プロトタイプ製作。WRIGHT DESIGN llc の制作実績。",
-         en_desc="Selected projects across film, advertising, theme parks, spatial design, product development and prototype fabrication.",
-         priority="0.9"),
-    dict(file="about.html", body=about_body,
-         ja_title=f"私たちについて｜{COMPANY}", en_title=f"About | {COMPANY}",
-         ja_desc="東京・新宿のデザインコンサルティング／プロダクションスタジオ。代表 ジェームス・ライトの経歴とスタジオ概要。",
-         en_desc="A design consulting and production studio in Shinjuku, Tokyo. The background of founder James Wright and details of the studio.",
-         priority="0.8"),
-    dict(file="resume.html", body=resume_body,
-         ja_title=f"経歴｜ジェームス・ライト｜{COMPANY}", en_title=f"CV | James Wright | {COMPANY}",
-         ja_desc="ジェームス・ライト（クリエイティブディレクター／プロダクションデザイナー、東京）の職務経歴、学歴、修了証、主なクライアント。",
-         en_desc="The experience, education, certificates and clients of James Wright, creative director and production designer in Tokyo.",
-         priority="0.8"),
-    dict(file="contact.html", body=contact_body,
-         ja_title=f"お問い合わせ｜{COMPANY}", en_title=f"Contact | {COMPANY}",
-         ja_desc="プロジェクトのご相談、お見積り、取材のご依頼はこちらから。日本語・英語で対応いたします。東京都新宿区西新宿。",
-         en_desc="Project enquiries, estimates and press requests. We work in English and Japanese. Nishi-Shinjuku, Tokyo.",
-         priority="0.7"),
-    dict(file="privacy.html", body=privacy_body,
+         ja_desc="東京・新宿のクリエイティブスタジオ。クリエイティブディレクション、プロダクションデザイン、"
+                 "AM・プロトタイピング、ファブリケーション。広告、映画、テーマエンターテインメント、プロダクト開発。",
+         en_desc="A Tokyo creative studio for creative direction, production design, "
+                 "AM / prototyping and fabrication across advertising, film, themed "
+                 "entertainment and product development."),
+    dict(file="about.html", body=about_body, priority="0.8",
+         ja_title=f"ABOUT｜{COMPANY}", en_title=f"About | {COMPANY}",
+         ja_desc="東京・新宿のデザインコンサルティング／プロダクションスタジオ。"
+                 "代表 ジェームス・ライトの経歴とスタジオ概要。",
+         en_desc="A design consulting and production studio in Shinjuku, Tokyo. The "
+                 "background of founder James Wright and details of the studio."),
+    dict(file="works.html", body=works_body, priority="0.9",
+         ja_title=f"WORKS｜{COMPANY}", en_title=f"Works | {COMPANY}",
+         ja_desc="広告、映画、テーマエンターテインメント、空間デザイン、プロダクト開発、"
+                 "プロトタイプ製作。WRIGHT DESIGN llc の制作実績。",
+         en_desc="Selected projects across film, advertising, theme parks, spatial "
+                 "design, product development and prototype fabrication."),
+    dict(file="client-portal.html", body=portal_body, priority="0.4",
+         ja_title=f"CLIENT PORTAL｜{COMPANY}", en_title=f"Client Portal | {COMPANY}",
+         ja_desc="クライアント各社向けのプロジェクト資料・進行状況のご案内。",
+         en_desc="Project files and status for current clients of WRIGHT DESIGN llc."),
+    dict(file="contact.html", body=contact_body, priority="0.7",
+         ja_title=f"CONTACT｜{COMPANY}", en_title=f"Contact | {COMPANY}",
+         ja_desc="プロジェクトのご相談、お見積り、取材のご依頼はこちらから。"
+                 "日本語・英語で対応いたします。東京都新宿区西新宿。",
+         en_desc="Project enquiries, estimates and press requests. We work in English "
+                 "and Japanese. Nishi-Shinjuku, Tokyo."),
+    dict(file="privacy.html", body=privacy_body, priority="0.3",
          ja_title=f"プライバシーポリシー｜{COMPANY}", en_title=f"Privacy Policy | {COMPANY}",
          ja_desc="WRIGHT DESIGN llc の個人情報の取り扱いについて。",
-         en_desc="How WRIGHT DESIGN llc handles personal information.",
-         priority="0.3"),
-    dict(file="404.html", body=notfound_body,
+         en_desc="How WRIGHT DESIGN llc handles personal information."),
+    dict(file="404.html", body=notfound_body, priority=None,
          ja_title=f"ページが見つかりません｜{COMPANY}", en_title=f"Page not found | {COMPANY}",
-         ja_desc="お探しのページは見つかりませんでした。URL をご確認いただくか、トップページから改めてお進みください。",
-         en_desc="The page you were looking for could not be found. Check the URL, or start again from the home page.",
-         priority=None),
+         ja_desc="お探しのページは見つかりませんでした。URL をご確認いただくか、"
+                 "トップページから改めてお進みください。",
+         en_desc="The page you were looking for could not be found. Check the URL, or "
+                 "start again from the home page."),
 ]
 
 
@@ -1183,9 +1051,9 @@ PAGES = [
 # ---------------------------------------------------------------------------
 
 FAVICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="10" fill="#14141a"/>
-  <path d="M12 20l6.5 24h5.2L28 30.5 32.3 44h5.2L44 20h-5.4l-4 16.2L30.6 20h-5.2l-4 16.2L17.4 20z" fill="#f6f4f1"/>
-  <circle cx="49" cy="24" r="4" fill="#c1452a"/>
+  <rect width="64" height="64" rx="8" fill="#1c1c1c"/>
+  <path d="M8 20 L18 46 L30 28 L42 46 L52 20" fill="none" stroke="#ffffff"
+        stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 """
 
@@ -1197,8 +1065,8 @@ WEBMANIFEST = """{
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f6f4f1",
-  "theme_color": "#14141a",
+  "background_color": "#1c1c1c",
+  "theme_color": "#1c1c1c",
   "icons": [
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "/assets/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
@@ -1217,20 +1085,23 @@ Sitemap: {SITE_ORIGIN}/sitemap.xml
 
 def sitemap():
     rows = []
-    for p in PAGES:
-        if p["priority"] is None:
-            continue
-        for lang in ("ja", "en"):
-            prefix = "" if lang == "ja" else "en/"
-            loc = f"{SITE_ORIGIN}/{prefix}{p['file']}"
-            rows.append(f"""  <url>
-    <loc>{loc}</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="{SITE_ORIGIN}/{p['file']}"/>
-    <xhtml:link rel="alternate" hreflang="en" href="{SITE_ORIGIN}/en/{p['file']}"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="{SITE_ORIGIN}/{p['file']}"/>
+
+    def add(seg, priority):
+        rows.append(f"""  <url>
+    <loc>{SITE_ORIGIN}/{seg}</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="{SITE_ORIGIN}/{seg}"/>
+    <xhtml:link rel="alternate" hreflang="en" href="{SITE_ORIGIN}/en/{seg}"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="{SITE_ORIGIN}/{seg}"/>
     <changefreq>monthly</changefreq>
-    <priority>{p['priority']}</priority>
+    <priority>{priority}</priority>
   </url>""")
+
+    for p in PAGES:
+        if p["priority"] is not None:
+            add(p["file"], p["priority"])
+    for w in WORKS:
+        add(f"works/{w['slug']}.html", "0.6")
+
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n'
             '        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
@@ -1242,17 +1113,35 @@ def sitemap():
 # ---------------------------------------------------------------------------
 
 def main() -> int:
-    (OUT / "en").mkdir(parents=True, exist_ok=True)
+    for d in ("en", "works", "en/works"):
+        (OUT / d).mkdir(parents=True, exist_ok=True)
+
     written = []
 
     for lang in ("ja", "en"):
-        base = "" if lang == "ja" else "../"
-        target_dir = OUT if lang == "ja" else OUT / "en"
+        top = OUT if lang == "ja" else OUT / "en"
+
         for p in PAGES:
+            base = "" if lang == "ja" else "../"
             title = p["ja_title"] if lang == "ja" else p["en_title"]
             desc = p["ja_desc"] if lang == "ja" else p["en_desc"]
-            doc = head_block(lang, p["file"], title, desc, p["body"](lang, base))
-            path = target_dir / p["file"]
+            doc = document(lang, p["file"], title, desc, p["body"](lang, base))
+            path = top / p["file"]
+            path.write_text(doc, encoding="utf-8")
+            written.append(path)
+
+        for w in WORKS:
+            base = "../" if lang == "ja" else "../../"
+            title = w["ja_title"] if lang == "ja" else w["en_title"]
+            meta = w["ja_meta"] if lang == "ja" else w["en_meta"]
+            page_title = f"{title}｜{COMPANY}" if lang == "ja" else f"{title} | {COMPANY}"
+            if lang == "ja":
+                desc = f"{title}｜{meta}｜{COMPANY} の制作実績。東京・新宿のクリエイティブディレクション／プロダクションデザインスタジオ。"
+            else:
+                desc = f"{title} — {meta}. A project by {COMPANY}, a creative direction and production design studio in Shinjuku, Tokyo."
+            doc = document(lang, f"{w['slug']}.html", page_title, desc,
+                           work_body(w, lang, base), in_works=True)
+            path = top / "works" / f"{w['slug']}.html"
             path.write_text(doc, encoding="utf-8")
             written.append(path)
 
@@ -1263,9 +1152,7 @@ def main() -> int:
     written += [OUT / "favicon.svg", OUT / "site.webmanifest",
                 OUT / "robots.txt", OUT / "sitemap.xml"]
 
-    for path in written:
-        print("  wrote", path.relative_to(ROOT))
-    print(f"\n{len(written)} files written to {OUT.relative_to(ROOT)}/")
+    print(f"{len(written)} files written to {OUT.relative_to(ROOT)}/")
     return 0
 
 

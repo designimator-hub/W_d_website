@@ -10,12 +10,12 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://wrightdesign.co.jp/en/index.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/index.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/index.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/index.html"/>
+    <loc>https://wrightdesign.co.jp/about.html</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/about.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/about.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/about.html"/>
     <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://wrightdesign.co.jp/works.html</loc>
@@ -26,55 +26,15 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://wrightdesign.co.jp/en/works.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/works.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/works.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/works.html"/>
+    <loc>https://wrightdesign.co.jp/client-portal.html</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/client-portal.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/client-portal.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/client-portal.html"/>
     <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://wrightdesign.co.jp/about.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/about.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/about.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/about.html"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://wrightdesign.co.jp/en/about.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/about.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/about.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/about.html"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://wrightdesign.co.jp/resume.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/resume.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/resume.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/resume.html"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://wrightdesign.co.jp/en/resume.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/resume.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/resume.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/resume.html"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.4</priority>
   </url>
   <url>
     <loc>https://wrightdesign.co.jp/contact.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/contact.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/contact.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/contact.html"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://wrightdesign.co.jp/en/contact.html</loc>
     <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/contact.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/contact.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/contact.html"/>
@@ -90,11 +50,51 @@
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://wrightdesign.co.jp/en/privacy.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/privacy.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/privacy.html"/>
+    <loc>https://wrightdesign.co.jp/works/adidas-mycelium.html</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/works/adidas-mycelium.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/works/adidas-mycelium.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/works/adidas-mycelium.html"/>
     <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://wrightdesign.co.jp/works/brighton-miracle.html</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/works/brighton-miracle.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/works/brighton-miracle.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/works/brighton-miracle.html"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://wrightdesign.co.jp/works/mastercard-cm.html</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/works/mastercard-cm.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/works/mastercard-cm.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/works/mastercard-cm.html"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://wrightdesign.co.jp/works/lost-lands.html</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/works/lost-lands.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/works/lost-lands.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/works/lost-lands.html"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://wrightdesign.co.jp/works/player-of-the-match.html</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/works/player-of-the-match.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/works/player-of-the-match.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/works/player-of-the-match.html"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://wrightdesign.co.jp/works/anicom-digital.html</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://wrightdesign.co.jp/works/anicom-digital.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wrightdesign.co.jp/en/works/anicom-digital.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wrightdesign.co.jp/works/anicom-digital.html"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>

@@ -207,14 +207,17 @@ if (!underLimit($storeDir, 'global', MAX_GLOBAL, WINDOW_SECONDS)) {
 // ---------------------------------------------------------------------------
 // Field validation
 // ---------------------------------------------------------------------------
-$name    = clean((string)($_POST['name']    ?? ''), 100);
+// The form splits the name in two, matching the live site's fields.
+$first   = clean((string)($_POST['first_name'] ?? ''), 80);
+$last    = clean((string)($_POST['last_name']  ?? ''), 80);
+$name    = trim($first . ' ' . $last);
 $company = clean((string)($_POST['company'] ?? ''), 120);
 $email   = clean((string)($_POST['email']   ?? ''), 180);
 $subject = clean((string)($_POST['subject'] ?? ''), 150);
 $message = clean((string)($_POST['message'] ?? ''), 5000);
 
 $errors = [];
-if ($name === '')    { $errors[] = 'お名前をご入力ください。'; }
+if ($first === '' || $last === '') { $errors[] = 'お名前（姓・名）をご入力ください。'; }
 if ($message === '') { $errors[] = 'お問い合わせ内容をご入力ください。'; }
 if (mb_strlen($message, 'UTF-8') < 10) { $errors[] = 'お問い合わせ内容をもう少し詳しくご記入ください。'; }
 

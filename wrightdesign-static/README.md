@@ -15,17 +15,19 @@ database at runtime — upload the contents of `public_html/` and it runs.
 wrightdesign-static/
 ├── public_html/            ← ★ この中身をサーバーの公開ディレクトリへ
 │   ├── index.html              日本語トップ
-│   ├── works.html              実績
-│   ├── about.html              私たちについて
-│   ├── resume.html             経歴（CV）
-│   ├── contact.html            お問い合わせ
+│   ├── about.html              ABOUT
+│   ├── works.html              WORKS（一覧）
+│   ├── client-portal.html      CLIENT PORTAL
+│   ├── contact.html            CONTACT
 │   ├── privacy.html            プライバシーポリシー
 │   ├── 404.html                エラーページ
-│   ├── en/                     英語版（同じ7ページ）
+│   ├── works/                  実績の個別ページ（6件）
+│   ├── en/                     英語版（同じ構成一式）
 │   ├── assets/
 │   │   ├── css/style.css       すべてのスタイル（1ファイル）
 │   │   ├── js/main.js          すべての挙動（1ファイル）
-│   │   └── img/                画像（README.md に差し替え手順）
+│   │   ├── fonts/              Poppins（README に入手手順）
+│   │   └── img/                画像（README に差し替え手順）
 │   ├── contact-send.php        お問い合わせ送信処理（任意・削除可）
 │   ├── .htaccess               Apache 用の設定とセキュリティヘッダー
 │   ├── robots.txt / sitemap.xml / site.webmanifest / favicon.svg
@@ -67,6 +69,25 @@ wrightdesign-static/
 `.htaccess` は Apache 専用です。nginx のホストでは
 `server-config/nginx.conf.example` を参考にサーバーブロックを設定してください。
 同じセキュリティヘッダーを nginx 用に書き直したものが入っています。
+
+---
+
+## 2.5 デザインを完成させるために必要なもの / To finish the look
+
+レイアウト・配色・構成はライブサイトに合わせてあります。
+以下の3点を入れると、見た目が完成します。
+
+| 必要なもの | 置き場所 | 無い場合の表示 |
+|---|---|---|
+| **Poppins のフォントファイル**（4ウェイト） | `assets/fonts/` | 端末にある近い書体で代替表示 |
+| **写真・イラスト**（39点） | `assets/img/` | 斜線のプレースホルダー |
+| **クライアントロゴ**（8点・SVG） | `assets/img/logos/` | 社名のテキスト表示 |
+
+それぞれのフォルダの `README.md` に、必要なファイル名・サイズ・入手方法を
+一覧にしてあります。**ファイルを置くだけで反映されます**（HTML の編集は不要）。
+
+WD のロゴマーク（`assets/img/logo-wd.svg`）はライブサイトを見ながら描き起こした
+ものです。元データがあれば同じパスに上書きしてください。
 
 ---
 
