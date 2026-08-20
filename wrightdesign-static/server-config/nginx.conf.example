@@ -54,7 +54,9 @@ server {
     # -------------------------------------------------------------------------
     # Security headers — identical policy to the .htaccess version
     # -------------------------------------------------------------------------
-    add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; media-src 'self'; worker-src 'none'; upgrade-insecure-requests" always;
+    # fonts.googleapis.com serves the @font-face stylesheet; fonts.gstatic.com
+    # serves the .woff2 files. Neither may run script - script-src stays 'self'.
+    add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; media-src 'self'; worker-src 'none'; upgrade-insecure-requests" always;
     add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
     add_header X-Frame-Options "DENY" always;
     add_header X-Content-Type-Options "nosniff" always;
@@ -62,7 +64,8 @@ server {
     add_header Permissions-Policy "accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), usb=(), xr-spatial-tracking=()" always;
     add_header Cross-Origin-Opener-Policy "same-origin" always;
     add_header Cross-Origin-Resource-Policy "same-origin" always;
-    add_header Cross-Origin-Embedder-Policy "require-corp" always;
+    # credentialless, not require-corp: Google's font files send no CORP header.
+    add_header Cross-Origin-Embedder-Policy "credentialless" always;
     add_header X-Permitted-Cross-Domain-Policies "none" always;
 
     server_tokens off;

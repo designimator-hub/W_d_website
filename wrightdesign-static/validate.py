@@ -26,9 +26,10 @@ from urllib.parse import urldefrag, urlparse
 ROOT = pathlib.Path(__file__).resolve().parent
 WEB = ROOT / "public_html"
 
-# Origins the pages are allowed to reference. Deliberately empty: the site is
-# entirely self-hosted, which is what lets the CSP stay at default-src 'none'.
-ALLOWED_EXTERNAL: set[str] = set()
+# The only third-party origins any page may reference. These two serve the
+# Inter and Lora webfonts and are the sole exceptions in the CSP; anything else
+# appearing in the markup is flagged.
+ALLOWED_EXTERNAL: set[str] = {"fonts.googleapis.com", "fonts.gstatic.com"}
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -65,6 +66,12 @@ def check_page(path: pathlib.Path) -> None:
         errors.append(f"{rel}: expected exactly one <h1>, found {len(h1s)}")
 
     # --- Links and assets ----------------------------------------------------
+    # Only a resource *load* can execute or leak on a third-party origin. A
+    # plain <a href> is navigation, so the two are checked differently.
+    loads = set(re.findall(r'src="([^"]+)"', html))
+    loads |= set(re.findall(r'<link[^>]+rel="stylesheet"[^>]*href="([^"]+)"', html))
+    loads |= set(re.findall(r'<link[^>]+href="([^"]+)"[^>]*rel="stylesheet"', html))
+
     refs = re.findall(r'(?:href|src)="([^"]+)"', html)
     for ref in refs:
         if ref.startswith(("mailto:", "tel:", "#", "data:")):
@@ -72,11 +79,12 @@ def check_page(path: pathlib.Path) -> None:
 
         parsed = urlparse(ref)
         if parsed.scheme in ("http", "https"):
-            # Absolute URLs are fine in metadata (canonical/og), but nothing
-            # may be *loaded* from another origin.
             host = parsed.netloc
-            if host not in ALLOWED_EXTERNAL and "wrightdesign.co.jp" not in host:
-                warnings.append(f"{rel}: external reference {ref}")
+            if ref in loads and host not in ALLOWED_EXTERNAL:
+                # A third-party resource load outside the font allowlist would
+                # need a CSP exception, so it is an error, not a note.
+                errors.append(f"{rel}: third-party resource load from {host} "
+                              f"(not in the CSP allowlist) -> {ref}")
             continue
 
         target, _ = urldefrag(ref)

@@ -10,16 +10,43 @@ usual compromise routes do not exist.
 
 ---
 
-## 1. 外部リソースがゼロ / No third-party resources
+## 1. 外部リソースは Google Fonts のみ / One third-party origin
 
-このサイトは、どの外部ドメインにも接続しません。
+このサイトが接続する外部ドメインは、**フォント配信の2つだけ**です。
 
-- Web フォントを読み込まない（端末内蔵の日本語フォントを使用）
-- アクセス解析・広告・埋め込みウィジェットを一切使用しない
-- CDN からライブラリを読み込まない（JavaScript は自作の 1 ファイルのみ、約 7KB）
+| ドメイン | 用途 | 許可している CSP ディレクティブ |
+|---|---|---|
+| `fonts.googleapis.com` | `@font-face` のスタイルシート | `style-src` |
+| `fonts.gstatic.com` | フォント本体（.woff2） | `font-src` |
 
-そのため、**第三者のサーバーが侵害されても、このサイトには影響しません。**
-訪問者の閲覧情報が外部に送られることもありません。
+それ以外は一切ありません。
+
+- アクセス解析・広告・埋め込みウィジェットを使用しない
+- CDN からライブラリを読み込まない（JavaScript は自作の1ファイルのみ、約 8KB）
+- **上記2ドメインにスクリプトの実行は許可していません**（`script-src` は
+  `'self'` のみ）。仮に Google Fonts が侵害されても、実行できるのは
+  CSS の範囲に限られます
+
+### トレードオフについて
+
+フォントを CDN から読み込むことには2つのコストがあります。
+
+1. **CSP の例外が2つ必要** — 自己ホストなら `style-src 'self'` /
+   `font-src 'self'` に戻せます
+2. **訪問者のブラウザが Google に接続する** — ページ表示のたびに外部
+   リクエストが発生し、IP アドレスが Google に渡ります。EU の GDPR 対応が
+   必要な場合、この点が論点になることがあります
+
+**見た目を一切変えずに両方を解消できます。**
+手順は `public_html/assets/fonts/README.md` に記載しています（作業10分程度）。
+
+### Cross-Origin-Embedder-Policy について
+
+Google のフォント用スタイルシートは `Cross-Origin-Resource-Policy` ヘッダーを
+返さないため、`require-corp` のままではブラウザが読み込みを拒否します。
+そのため `credentialless` に変更しています（クレデンシャルを送らない形で
+クロスオリジン取得を許可する設定）。自己ホストに切り替えた場合は
+`require-corp` に戻してください。
 
 ## 2. Content-Security-Policy
 
@@ -27,8 +54,11 @@ usual compromise routes do not exist.
 
 ```
 default-src 'none';
-script-src 'self'; style-src 'self'; img-src 'self' data:;
-font-src 'self'; connect-src 'self'; manifest-src 'self';
+script-src 'self';
+style-src 'self' https://fonts.googleapis.com;
+img-src 'self' data:;
+font-src 'self' https://fonts.gstatic.com;
+connect-src 'self'; manifest-src 'self';
 form-action 'self'; base-uri 'none'; frame-ancestors 'none';
 object-src 'none'; media-src 'self'; worker-src 'none';
 upgrade-insecure-requests
@@ -44,9 +74,9 @@ XSS 対策としての CSP がほとんど機能しなくなっています。
 - `onclick=` などのイベント属性
 - `style="…"` 属性
 
-を **1 つも使っていません**（`validate.py` が毎回検査します）。
-そのため、万一どこかに文字列を注入されても、ブラウザ側でスクリプトの実行を
-拒否できます。
+を **1つも使っていません**（`validate.py` が毎回検査し、混入したら
+ビルドを失敗させます）。そのため、万一どこかに文字列を注入されても、
+ブラウザ側でスクリプトの実行を拒否できます。
 
 ## 3. HTTP セキュリティヘッダー
 
@@ -94,6 +124,9 @@ XSS 対策としての CSP がほとんど機能しなくなっています。
 - トラッキング Cookie を発行しません
 - `localStorage` / `sessionStorage` を使用しません
 - アクセス解析を導入していません
+- ただしフォント読み込みのため、訪問者のブラウザは Google のサーバーに
+  接続します。これを避けたい場合はフォントの自己ホストへ切り替えてください
+  （`assets/fonts/README.md`）
 
 サーバーの標準的なアクセスログのみが記録されます。この方針は
 `privacy.html` に日本語・英語で明記しています。

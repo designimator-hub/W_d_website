@@ -9,36 +9,17 @@
 
 /* --------------------------------------------------------------------------
    1. Typeface
-   The live site sets its type in Poppins (a geometric sans). It is loaded
-   here from local files rather than Google Fonts, so the page makes no
-   third-party request and font-src can stay at 'self'.
+   Inter (sans) and Lora (serif) are loaded from Google Fonts by <link> tags
+   in each page's <head>, not from here. Because that is a third-party origin,
+   the Content-Security-Policy in .htaccess allows exactly two extra hosts:
+       style-src ... https://fonts.googleapis.com
+       font-src  ... https://fonts.gstatic.com
+   Nothing else is permitted. See SECURITY.md for the trade-off and for how to
+   self-host these two families instead, which needs no CSP exceptions.
 
-   Drop these four files into assets/fonts/ :
-       poppins-400.woff2  poppins-500.woff2
-       poppins-600.woff2  poppins-700.woff2
-   Until then the fallback stack below renders in the nearest geometric sans
-   the visitor already has, so nothing looks broken.
+   Inter carries no Japanese glyphs, so Japanese text falls through the stack
+   below to Hiragino / Yu Gothic / Noto Sans JP automatically.
    -------------------------------------------------------------------------- */
-@font-face {
-  font-family: "Poppins";
-  src: url("../fonts/poppins-400.woff2") format("woff2");
-  font-weight: 400; font-style: normal; font-display: swap;
-}
-@font-face {
-  font-family: "Poppins";
-  src: url("../fonts/poppins-500.woff2") format("woff2");
-  font-weight: 500; font-style: normal; font-display: swap;
-}
-@font-face {
-  font-family: "Poppins";
-  src: url("../fonts/poppins-600.woff2") format("woff2");
-  font-weight: 600; font-style: normal; font-display: swap;
-}
-@font-face {
-  font-family: "Poppins";
-  src: url("../fonts/poppins-700.woff2") format("woff2");
-  font-weight: 700; font-style: normal; font-display: swap;
-}
 
 /* --------------------------------------------------------------------------
    2. Design tokens
@@ -58,10 +39,14 @@
   --logo-bg:    #ffffff;   /* client logo strip */
   --btn-circle: #d9d9d9;   /* social button fill */
 
-  --font: "Poppins", "Century Gothic", "Avenir Next", Avenir, Futura,
-          "Trebuchet MS", "Hiragino Kaku Gothic ProN", "Hiragino Sans",
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans",
           "Yu Gothic Medium", "Yu Gothic", YuGothic, "Noto Sans JP",
           Meiryo, sans-serif;
+
+  /* Loaded and available. Nothing uses it yet - see SECURITY.md / README. */
+  --font-serif: "Lora", "Hiragino Mincho ProN", "Yu Mincho", YuMincho,
+                "Noto Serif JP", Georgia, serif;
 
   --gut: clamp(1.25rem, 3.5vw, 3rem);
   --shell: 1400px;
@@ -86,6 +71,7 @@ body {
   background: var(--ink);
   color: var(--fg);
   font-family: var(--font);
+  font-optical-sizing: auto;
   font-size: 16px;
   font-weight: 400;
   line-height: 1.75;

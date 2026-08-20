@@ -57,7 +57,12 @@ ServerSignature Off
   # everything by default and allow only same-origin CSS/JS/images.
   # No 'unsafe-inline' and no 'unsafe-eval' anywhere: there is not a single
   # inline <script>, inline event handler or style="" attribute in the HTML.
-  Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; media-src 'self'; worker-src 'none'; upgrade-insecure-requests"
+  # Two third-party hosts are allowed, and only for fonts:
+  #   fonts.googleapis.com  serves the @font-face stylesheet  -> style-src
+  #   fonts.gstatic.com     serves the .woff2 files           -> font-src
+  # Neither may run script: script-src stays at 'self' alone. Self-hosting
+  # Inter and Lora would let both exceptions be removed (see SECURITY.md).
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; media-src 'self'; worker-src 'none'; upgrade-insecure-requests"
 
   # --- Transport -------------------------------------------------------------
   # HSTS: two years, subdomains included, preload-eligible.
@@ -77,7 +82,9 @@ ServerSignature Off
   # --- Cross-origin isolation ------------------------------------------------
   Header always set Cross-Origin-Opener-Policy "same-origin"
   Header always set Cross-Origin-Resource-Policy "same-origin"
-  Header always set Cross-Origin-Embedder-Policy "require-corp"
+  # credentialless rather than require-corp: Google's font files do not
+  # send Cross-Origin-Resource-Policy, and require-corp would block them.
+  Header always set Cross-Origin-Embedder-Policy "credentialless"
 
   # --- Legacy header, harmless to keep for old scanners ----------------------
   Header always set X-Permitted-Cross-Domain-Policies "none"
