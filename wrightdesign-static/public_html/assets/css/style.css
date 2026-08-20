@@ -291,7 +291,7 @@ button { font: inherit; color: inherit; }
    -------------------------------------------------------------------------- */
 .logos {
   background: var(--logo-bg);
-  padding-block: clamp(2rem, 4vw, 3.25rem);
+  padding-block: clamp(1.25rem, 2.2vw, 2rem);
   overflow: hidden;
 }
 .logos__track {
@@ -300,16 +300,7 @@ button { font: inherit; color: inherit; }
   width: max-content;
   animation: marquee 46s linear infinite;
 }
-.logos__item {
-  flex: 0 0 auto;
-  display: grid; place-items: center;
-  width: clamp(110px, 13vw, 170px); height: clamp(56px, 7vw, 82px);
-  color: #262626;
-  font-size: clamp(.95rem, 1.5vw, 1.3rem); font-weight: 700;
-  letter-spacing: .02em; text-align: center;
-  opacity: .82;
-}
-.logos__item img { max-height: 100%; width: auto; object-fit: contain; }
+/* Marquee item rules live in section 19, below. */
 
 @keyframes marquee {
   from { transform: translateX(0); }
@@ -318,7 +309,16 @@ button { font: inherit; color: inherit; }
 .logos:hover .logos__track { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
-  .logos__track { animation: none; flex-wrap: wrap; width: auto; justify-content: center; }
+  /* No scroll, so the seamless-loop duplicate has nothing to do but repeat
+     the client list. Drop it and wrap the single set instead. */
+  .logos__track {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+    justify-content: center;
+    row-gap: 0;
+  }
+  .logos__track .logos__item--dup { display: none; }
 }
 
 /* --------------------------------------------------------------------------
@@ -649,10 +649,42 @@ html:not(.js) .reveal { opacity: 1; transform: none; }
 
 /* Client logos: the wordmark shows until a real logo file has decoded, so a
    missing asset leaves a readable name rather than an empty cell. */
-.logos__item { position: relative; }
-.logos__item img { opacity: 0; position: absolute; inset: 0; margin: auto; max-height: 100%; }
-.logos__item.has-logo img { opacity: 1; position: static; }
-.logos__item.has-logo .logos__text { display: none; }
+/* --- Client logo marquee ---------------------------------------------------
+   The <img> is absolutely positioned rather than a centred grid item: a
+   percentage height on a grid item did not resolve against the grid area
+   here, so each logo rendered at its intrinsic height (up to 252px) inside a
+   71px cell and overflow:hidden clipped a slice out of the middle of it.
+   Against a positioned ancestor, inset:0 always resolves.
+
+   Each item also carries the client's name as text underneath, revealed only
+   when no logo file has decoded, so a missing asset leaves a readable
+   wordmark instead of a gap. */
+.logos__item {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: clamp(150px, 17vw, 225px);
+  height: clamp(88px, 10.5vw, 136px);
+  color: #262626;
+  font-size: clamp(.9rem, 1.4vw, 1.2rem);
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-align: center;
+  white-space: nowrap;
+}
+.logos__item img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  opacity: 0;
+}
+.logos__item.has-logo img { opacity: 1; }
+.logos__item.has-logo .logos__text { visibility: hidden; }
 
 /* Horizontal scroll for the feature panels once they stack */
 .panels__track {
@@ -769,12 +801,7 @@ html:not(.js) .reveal { opacity: 1; transform: none; }
 .site-footer address { flex: 0 1 auto; }
 .site-footer__cta { flex: 0 0 auto; }
 
-/* Marquee items: keep each wordmark on one line */
-.logos__item {
-  width: clamp(130px, 15vw, 200px);
-  white-space: nowrap;
-}
-.logos__text { display: block; }
+
 
 /* Feature panels sit flush, edge to edge */
 .panel .media { --ratio: 87%; }
@@ -827,18 +854,7 @@ html:not(.js) .lang__menu a { padding: .3rem 0; }
    23. Fixes after the real assets landed
    -------------------------------------------------------------------------- */
 
-/* max-height:100% did not constrain these against the grid area, so the
-   logos rendered at 183px inside an 82px cell. Explicit width+height does. */
-.logos__item {
-  height: clamp(48px, 6vw, 72px);
-  width: clamp(120px, 14vw, 185px);
-}
-.logos__item img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  max-height: none;
-}
+
 
 /* The WORKS collage is a full-page screenshot: anchor it to the top so the
    recognisable header shows rather than a slice from the middle. */

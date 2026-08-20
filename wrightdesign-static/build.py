@@ -324,16 +324,23 @@ def media(path, label, cls="", ratio_cls="", alt=None, base="", eager=False):
 # Home
 # ---------------------------------------------------------------------------
 
-def logo_items(base):
-    """One pass of the marquee. Rendered twice so the loop is seamless.
+def logo_items(base, duplicate=False):
+    """One pass of the marquee.
 
-    Each item carries the wordmark as text and an <img> on top; main.js hides
-    the text only once a real logo file has actually decoded.
+    Rendered twice so the CSS translateX(-50%) loop is seamless. The second
+    pass is decorative: it is hidden from assistive technology so the client
+    list is not announced twice, and CSS drops it entirely when the visitor
+    prefers reduced motion, since there is no scroll to make seamless.
+
+    Each item carries the client's name as text with the logo layered over it;
+    main.js reveals the text only if no logo file decoded.
     """
+    cls = "logos__item logos__item--dup" if duplicate else "logos__item"
+    hidden = ' aria-hidden="true"' if duplicate else ""
     rows = []
     for slug, name in CLIENTS:
         rows.append(
-            f'        <li class="logos__item" data-logo>'
+            f'        <li class="{cls}" data-logo{hidden}>'
             f'<img src="{base}assets/img/logos/{slug}.webp" alt="{esc(name)}"'
             f' loading="lazy" decoding="async">'
             f'<span class="logos__text">{esc(name)}</span></li>')
@@ -385,7 +392,7 @@ def home_body(lang, base=""):
 <section class="logos" aria-label="{esc(clients_label)}">
   <ul class="logos__track">
 {logo_items(base)}
-{logo_items(base)}
+{logo_items(base, duplicate=True)}
   </ul>
 </section>
 
