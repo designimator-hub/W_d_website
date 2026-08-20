@@ -78,16 +78,24 @@ wrightdesign-static/
 書体（Inter / Lora）は Google Fonts から読み込み済みです。
 以下の2点を入れると、見た目が完成します。
 
-| 必要なもの | 置き場所 | 無い場合の表示 |
-|---|---|---|
-| **写真・イラスト**（39点） | `assets/img/` | 斜線のプレースホルダー |
-| **クライアントロゴ**（8点・SVG） | `assets/img/logos/` | 社名のテキスト表示 |
+アップロードいただいた画像を反映済みです。現在プレースホルダーは
+**1点も残っていません**（`python3 validate.py` の警告 0 件）。
 
-それぞれのフォルダの `README.md` に、必要なファイル名・サイズ・入手方法を
-一覧にしてあります。**ファイルを置くだけで反映されます**（HTML の編集は不要）。
+反映した内容：
 
-WD のロゴマーク（`assets/img/logo-wd.svg`）はライブサイトを見ながら描き起こした
-ものです。元データがあれば同じパスに上書きしてください。
+| 箇所 | 使用ファイル |
+|---|---|
+| ヘッダーのロゴ | `logo-wd-ja.webp`（日本語版） / `logo-wd-en.webp`（英語版） |
+| トップのメインビジュアル | `hero.webp`（Lost Lands のイラスト） |
+| クライアントロゴ 13点 | `logos/` |
+| トップの3パネル | アニコム / The Brighton Miracle / Player of the Match |
+| WORKS 6件のカバー | `works/` |
+| Lost Lands のギャラリー 6点 | `works/lost-lands-*` |
+| ABOUT のポートレート | `about/portrait.jpg` |
+
+まだ使っていない画像が **161点** あります。プロジェクトごとの推測を
+[`assets/img/UNASSIGNED.md`](public_html/assets/img/UNASSIGNED.md) にまとめました。
+どのプロジェクトのものか教えていただければ、該当ページに組み込みます。
 
 ---
 

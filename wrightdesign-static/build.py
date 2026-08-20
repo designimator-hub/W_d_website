@@ -106,6 +106,9 @@ def document(lang, page, title, description, body, *, in_works=False):
 
     address = ADDRESS_JA if ja else ADDRESS_EN
     address_html = (f'{esc(COMPANY)}<br>{ADDRESS_JA}' if ja else ADDRESS_EN)
+    # The Japanese lockup carries the 合同会社ライト デザイン line beneath
+    # the wordmark; the English one does not.
+    logo_file = 'logo-wd-ja.webp' if ja else 'logo-wd-en.webp'
     learn_more = "詳しく見る" if ja else "Learn more"
     privacy_label = "プライバシーポリシー" if ja else "Privacy Policy"
     skip = "本文へスキップ" if ja else "Skip to main content"
@@ -149,12 +152,7 @@ def document(lang, page, title, description, body, *, in_works=False):
 <header class="site-header">
   <div class="shell site-header__inner">
     <a class="brand" href="{home}">
-      <img class="brand__mark" src="{assets}img/logo-wd.svg" alt="" width="175" height="62">
-      <span class="brand__words">
-        <span class="brand__name">WRIGHT DESIGN</span>
-        <span class="brand__ja">{COMPANY_JA}</span>
-      </span>
-      <span class="visually-hidden">{esc(COMPANY)}</span>
+      <img class="brand__logo" src="{assets}img/{logo_file}" alt="{esc(COMPANY)}" width="483" height="55">
     </a>
 
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="header-right" aria-label="{esc(menu)}">
@@ -226,26 +224,31 @@ CLIENTS = [
     ("adidas", "adidas"),
     ("nhk", "NHK"),
     ("rugby-world-cup-2019", "RUGBY WORLD CUP 2019"),
+    ("shiseido", "SHISEIDO"),
+    ("dentsu", "dentsu"),
     ("syn", "syn"),
     ("bell-system24", "Bell System24"),
     ("bento-labs", "BENTO LABS"),
     ("mastercard", "Mastercard"),
+    ("okamura", "okamura"),
+    ("rapyuta-robotics", "Rapyuta Robotics"),
+    ("fox-creek", "FOX CREEK FILMS"),
 ]
 
 # The three feature panels on the home page.
 PANELS = [
     dict(slug="anicom-digital", href="works/anicom-digital.html",
-         img="anicom-digital",
+         img="works/anicom-digital.jpg",
          ja_kicker="", en_kicker="",
          ja_title="", en_title="",
          ja_sub="", en_sub=""),
     dict(slug="brighton-miracle", href="works/brighton-miracle.html",
-         img="brighton-miracle",
+         img="works/brighton-miracle.jpg",
          ja_kicker="INSPIRED BY TRUE EVENTS", en_kicker="INSPIRED BY TRUE EVENTS",
          ja_title="THE BRIGHTON MIRACLE", en_title="THE BRIGHTON MIRACLE",
          ja_sub="ブライトン ミラクル", en_sub="ブライトン ミラクル"),
     dict(slug="player-of-the-match", href="works/player-of-the-match.html",
-         img="player-of-the-match",
+         img="works/player-of-the-match.jpg",
          ja_kicker="", en_kicker="",
          ja_title="PLAYER OF THE MATCH TROPHY", en_title="PLAYER OF THE MATCH TROPHY",
          ja_sub="FOR EVERY GAME", en_sub="FOR EVERY GAME"),
@@ -253,32 +256,40 @@ PANELS = [
 
 # Work pages. `full` entries have their copy transcribed from the live site.
 WORKS = [
-    dict(slug="adidas-mycelium", img="adidas-mycelium", full=True,
+    dict(slug="adidas-mycelium", img="works/adidas-mycelium.webp", full=True,
+         gallery=[],
          ja_title="「Mycelium」プロップ製作 / セットドレッシング",
          en_title="“Mycelium” Prop fabrication / Set dressing",
          ja_meta="広告キャンペーン｜adidas — stan smith mylo｜2020",
          en_meta="Ad campaign | adidas — stan smith mylo | 2020"),
-    dict(slug="brighton-miracle", img="brighton-miracle", full=True,
+    dict(slug="brighton-miracle", img="works/brighton-miracle.jpg", full=True,
+         gallery=["works/brighton-miracle-1.jpg"],
          ja_title="プロダクション / SFX コンサルティング / キャスティング",
          en_title="Production / SFX Consultation / Casting",
          ja_meta="インディペンデント映画｜The Brighton Miracle｜2019",
          en_meta="Independent Film | The Brighton Miracle | 2019"),
-    dict(slug="mastercard-cm", img="mastercard-cm", full=False,
+    dict(slug="mastercard-cm", img="works/mastercard-cm.jpg", full=False,
+         gallery=[],
          ja_title="Master Card CM",
          en_title="Master Card CM",
          ja_meta="広告キャンペーン｜Mastercard",
          en_meta="Ad campaign | Mastercard"),
-    dict(slug="lost-lands", img="lost-lands", full=False,
+    dict(slug="lost-lands", img="works/lost-lands.webp", full=False,
+         gallery=["works/lost-lands-1.webp", "works/lost-lands-2.webp",
+                  "works/lost-lands-3.webp", "works/lost-lands-4.jpg",
+                  "works/lost-lands-5.jpg", "works/lost-lands-6.jpg"],
          ja_title="Lost Lands Theme Park",
          en_title="Lost Lands Theme Park",
-         ja_meta="テーマエンターテインメント",
-         en_meta="Themed Entertainment"),
-    dict(slug="player-of-the-match", img="player-of-the-match", full=False,
+         ja_meta="テーマエンターテインメント｜コンセプト / 空間デザイン",
+         en_meta="Themed Entertainment | Concept / Spatial design"),
+    dict(slug="player-of-the-match", img="works/player-of-the-match.jpg", full=False,
+         gallery=[],
          ja_title="Player of the Match Trophy",
          en_title="Player of the Match Trophy",
          ja_meta="プロダクトデザイン / 製作",
          en_meta="Product design / Fabrication"),
-    dict(slug="anicom-digital", img="anicom-digital", full=False,
+    dict(slug="anicom-digital", img="works/anicom-digital.jpg", full=False,
+         gallery=[],
          ja_title="アニコム — デジタル / ブランディング",
          en_title="Anicom — Digital / Branding",
          ja_meta="ブランディング｜アニコム ホールディングス",
@@ -290,6 +301,14 @@ WORK_INDEX = {w["slug"]: i for i, w in enumerate(WORKS)}
 # Client portal accordion — the entries shown on the live site.
 PORTAL = ["Anicom", "A&E", "ACROSPERA", "Brekoi", "DMBZ",
           "GetUp&Design", "SOS in Bel Air", "GCCT", "Covenant"]
+
+
+IMG_DIR = OUT / "assets" / "img"
+
+
+def have(path: str) -> bool:
+    """True when an image actually exists, so empty slots can be skipped."""
+    return (IMG_DIR / path).is_file()
 
 
 def media(path, label, cls="", ratio_cls="", alt=None, base="", eager=False):
@@ -315,7 +334,7 @@ def logo_items(base):
     for slug, name in CLIENTS:
         rows.append(
             f'        <li class="logos__item" data-logo>'
-            f'<img src="{base}assets/img/logos/{slug}.svg" alt="{esc(name)}"'
+            f'<img src="{base}assets/img/logos/{slug}.webp" alt="{esc(name)}"'
             f' loading="lazy" decoding="async">'
             f'<span class="logos__text">{esc(name)}</span></li>')
     return "\n".join(rows)
@@ -332,19 +351,14 @@ def home_body(lang, base=""):
 
     panels = []
     for p in PANELS:
-        kicker = p["ja_kicker"] if ja else p["en_kicker"]
         title = p["ja_title"] if ja else p["en_title"]
-        sub = p["ja_sub"] if ja else p["en_sub"]
-        parts = []
-        if kicker:
-            parts.append(f'<p class="panel__kicker">{esc(kicker)}</p>')
-        if title:
-            parts.append(f'<p class="panel__title">{esc(title)}</p>')
-        if sub:
-            parts.append(f'<p class="panel__sub">{esc(sub)}</p>')
-        copy = ('<div class="panel__copy">' + "".join(parts) + "</div>") if parts else ""
-        fig = media("works/" + p["img"] + ".jpg", "", base=base, alt="")
-        panels.append(f'      <a class="panel" href="{base}{p["href"]}">{fig}{copy}</a>')
+        # No text overlay: the artwork already carries the title, exactly as on
+        # the live site. The name is still announced to screen readers.
+        label = title or p["slug"].replace("-", " ")
+        fig = media(p["img"], "", base=base, alt="")
+        panels.append(
+            f'      <a class="panel" href="{base}{p["href"]}" '
+            f'aria-label="{esc(label)}">{fig}</a>')
 
     download = "ダウンロード" if ja else "Download"
     roles = ("roles｜クリエイティブディレクター / デザイナー" if ja
@@ -354,7 +368,7 @@ def home_body(lang, base=""):
     prev_label = "前へ" if ja else "Previous"
     next_label = "次へ" if ja else "Next"
 
-    hero_fig = media("hero.jpg", "Hero illustration",
+    hero_fig = media("hero.webp", "Hero illustration",
                      cls="hero__media media--light", base=base, eager=True, alt="")
     collage_fig = media("works-collage.jpg", "Works",
                         cls="works-band__media media--light", base=base, alt="")
@@ -406,7 +420,7 @@ def works_body(lang, base=""):
     for w in WORKS:
         title = w["ja_title"] if ja else w["en_title"]
         meta = w["ja_meta"] if ja else w["en_meta"]
-        fig = media("works/" + w["img"] + ".jpg", title, base=base, alt="")
+        fig = media(w["img"], title, base=base, alt="")
         cards.append(f"""      <a class="work-card reveal" href="{base}works/{w['slug']}.html">
         {fig}
         <div class="work-card__body">
@@ -563,12 +577,19 @@ def work_pager(lang, slug, base):
 
 
 def work_body(work, lang, base):
-    """One project page. Slugs with transcribed copy get their full layout."""
+    """One project page.
+
+    Only image slots with a file actually present are rendered, so a project
+    that has just a cover reads as finished rather than as a wall of empty
+    placeholders. Adding files to assets/img/works/ and listing them in the
+    work's `gallery` fills the page out.
+    """
     ja = lang == "ja"
     slug = work["slug"]
     title = work["ja_title"] if ja else work["en_title"]
     meta = work["ja_meta"] if ja else work["en_meta"]
-    img = work["img"]
+    cover = work["img"]
+    gallery = [g for g in work.get("gallery", []) if have(g)]
 
     head = f"""
 <section class="shell">
@@ -579,97 +600,96 @@ def work_body(work, lang, base):
 </section>
 """
 
+    # The cover doubles as the stage image at the top of every project page.
+    stage_fig = media(cover, title, base=base, eager=True, alt="")
+
+    def grid(images):
+        if not images:
+            return ""
+        cells = "\n".join("      " + media(g, title, base=base, alt="")
+                           for g in images)
+        return f'\n  <div class="grid-3 u-mt-md">\n{cells}\n  </div>\n'
+
     if slug == "adidas-mycelium":
         t = ADIDAS_BLOCKS["ja" if ja else "en"]
-        grid = "\n".join(
-            "      " + media(f"works/{img}-{n}.jpg", f"{title} {n}", base=base, alt="")
-            for n in range(1, 7))
         body = f"""
 <section class="stage">
-  {media("works/" + img + "-hero.jpg", title, cls="media--light", base=base, eager=True, alt="")}
+  {stage_fig}
   <div class="stage__copy">
     <p class="stage__title">{esc(t["stage_title"])}</p>
     <a class="btn btn--sm" href="#story"><span class="btn__label">{esc(t["stage_btn"])}</span></a>
   </div>
 </section>
 
-<section class="shell" id="story">
-  <div class="duo">
-    <div class="reveal">
-      <h2 class="duo__title duo__title--underline">{esc(t["h1"])}</h2>
-      <div class="duo__body"><p>{t["p1"]}</p></div>
-    </div>
-    {media("works/" + img + "-logo.jpg", "adidas", cls="duo__media", base=base, alt="")}
-  </div>
-
-  <div class="duo duo--reverse">
-    <div class="reveal">
-      <h2 class="duo__title">{esc(t["h2"])}</h2>
-      <div class="duo__body"><p>{t["p2"]}</p></div>
-    </div>
-    {media("works/" + img + "-sculpt.jpg", title, cls="duo__media", base=base, alt="")}
-  </div>
-
-  <div class="grid-3 u-mt-md">
-{grid}
-  </div>
-</section>
-
-<section class="section">
-  <div class="shell">
-    {media("works/" + img + "-final.jpg", title, cls="media--light", base=base, alt="")}
-  </div>
+<section class="shell section" id="story">
+  <div class="duo__body u-narrow">
+    <h2 class="duo__title duo__title--underline">{esc(t["h1"])}</h2>
+    <p>{t["p1"]}</p>
+    <h2 class="duo__title u-mt-lg">{esc(t["h2"])}</h2>
+    <p>{t["p2"]}</p>
+  </div>{grid(gallery)}
 </section>
 """
 
     elif slug == "brighton-miracle":
         t = BRIGHTON_BLOCKS["ja" if ja else "en"]
-        grid = "\n".join(
-            "      " + media(f"works/{img}-{n}.jpg", f"{title} {n}", base=base, alt="")
-            for n in range(1, 7))
-        body = f"""
-<section class="u-black">
-  <h2 class="band-title">{esc(t["band"])}</h2>
-</section>
-
+        # With a gallery image available, keep the two-column treatment;
+        # otherwise let the copy run full measure.
+        if gallery:
+            intro = f"""
 <section class="shell">
   <div class="duo">
-    {media("works/" + img + "-match.jpg", title, cls="duo__media", base=base, alt="")}
+    {media(gallery[0], title, cls="duo__media", base=base, alt="")}
     <div class="duo__body reveal">
       <p>{t["p1"]}</p>
       <p>{t["p2"]}</p>
     </div>
   </div>
 </section>
-
-<section class="stage">
-  {media("works/" + img + "-eddie.jpg", title, base=base, alt="")}
-  <div class="stage__copy">
-    <p class="stage__title">{esc(t["stage_title"])}</p>
+"""
+            rest = gallery[1:]
+        else:
+            intro = f"""
+<section class="shell section">
+  <div class="duo__body u-narrow">
+    <p>{t["p1"]}</p>
+    <p>{t["p2"]}</p>
   </div>
 </section>
+"""
+            rest = []
 
+        body = f"""
+<section class="stage">
+  {stage_fig}
+</section>
+
+<section class="u-black">
+  <h2 class="band-title">{esc(t["band"])}</h2>
+</section>
+{intro}
 <section class="shell section">
-  <div class="duo__body u-narrow"><p>{t["stage_body"]}</p></div>
-  <p class="duo__body u-mt-md">{esc(t["stills"])}</p>
-  <div class="grid-3 u-mt-md">
-{grid}
-  </div>
+  <div class="duo__body u-narrow">
+    <h2 class="duo__title u-mb-md">{esc(t["stage_title"])}</h2>
+    <p>{t["stage_body"]}</p>
+    <p class="u-mt-md">{esc(t["stills"])}</p>
+  </div>{grid(rest)}
 </section>
 """
 
     else:
-        # Layout is ready; copy and photography still to come from the archive.
-        placeholder = ("この実績のページは準備中です。詳細はお問い合わせください。" if ja else
-                       "This project page is being prepared. Please get in touch for details.")
+        lead = ("この実績の詳細は準備中です。ご興味のある方はお問い合わせください。" if ja else
+                "More on this project is being prepared. Please get in touch if you "
+                "would like to know more.")
         body = f"""
 <section class="stage">
-  {media("works/" + img + "-hero.jpg", title, base=base, eager=True, alt="")}
+  {stage_fig}
 </section>
 
-<!-- TODO: copy across the body text and photography for this project. -->
+<!-- TODO: add the body copy for this project. Photography can be dropped into
+     assets/img/works/ and listed in this work's `gallery` in build.py. -->
 <section class="shell section">
-  <div class="duo__body u-narrow"><p>{esc(placeholder)}</p></div>
+  <div class="duo__body u-narrow"><p>{esc(lead)}</p></div>{grid(gallery)}
 </section>
 """
 
